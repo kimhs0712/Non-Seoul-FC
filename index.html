@@ -317,7 +317,9 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .sb .A .add{background:#c6f432;color:#1d2600}.sb .B .add{background:#2f6bff;color:#fff}.sb .C .add{background:#ff8a1f;color:#2a1300}
 .sb .roster{font-size:12px;color:#aab3d0;line-height:1.4}
 .gl{list-style:none;padding:0;margin:12px 0 0}.gl li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
-.gl li .t{flex:1}.gl li .as{color:var(--mut);font-size:13px}.gl li button{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
+.gl li .t{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}.gl li .as{color:var(--mut);font-size:13px}
+.gl .gn{width:1.4em;color:var(--mut);font-size:13px;text-align:right}.gl .gsc{font:400 15px "Black Han Sans",sans-serif;min-width:2.4em;text-align:center;color:var(--mut)}
+.gl .wg{font-size:12px;font-weight:800;color:#8a5a00;background:#ffe08a;border-radius:10px;padding:1px 8px;white-space:nowrap}.gl li button{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:12px 0}
 .pick button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;padding:0 6px}
 .pick button.g{border-style:dashed;color:var(--mut)}.pick button.none{grid-column:1/-1;background:var(--chip)}
@@ -536,7 +538,7 @@ function card(g){
       const res=sel.done?(sel.sa===sel.sb?'무승부':(sel.sa>sel.sb?sel.a:sel.b)+'팀 승'):'진행 중';
       return pills+`<div class="gdet"><div class="gh">${sel.seq}경기 ${tmTag(sel.a)} ${sel.sa} : ${sel.sb} ${tmTag(sel.b)} <span class="cnt">· ${res}</span></div>
         ${cnt('g')||cnt('a')?`<div class="chips" style="margin:6px 0">${cnt('g')}${cnt('a')}</div>`:''}
-        <ul>${sel.goals.length?sel.goals.map((e,i)=>`<li><span class="cnt" style="width:1.6em">${i+1}</span>${tmTag(e.side==='a'?sel.a:sel.b)} <span style="white-space:nowrap">⚽ ${gName(e.sm,e.sg)}</span>${e.am||e.ag?` <span class="as" style="white-space:nowrap">← ${gName(e.am,e.ag)} 어시</span>`:''}</li>`).join(''):'<li class="cnt">골이 없었어요</li>'}</ul></div>`})()}
+        <ul class="gl">${sel.goals.length?goalTimeline(sel).map((r,i)=>goalRow(sel,r,i,false)).join(''):'<li class="cnt">골이 없었어요</li>'}</ul></div>`})()}
     ${(()=>{const r=dayWDL(g,me.id);return r.n?`<div class="cnt" style="margin-bottom:6px">나의 이날 성적: <b style="color:var(--ink)">${wdlTxt(r)}</b></div>`:''})()}
     <div class="mfoot"><button class="livebtn" data-live="${esc(g.id)}">⚽ 실시간 기록</button><span class="sp"></span>${vid}${owner?`<button class="small" data-edit="${esc(g.id)}">수정</button>`:''}</div>
     ${vote}</article>`}
@@ -676,6 +678,11 @@ let liveId=null;try{liveId=sessionStorage.getItem('nsfc_live')}catch{}
 let tDraft=null,tDirty=false,curGame=null,pick=null,teamsOpen=null;
 const LBL=['A','B','C'];
 const tmTag=l=>`<span class="tm ${l}">${l}</span>`;
+/* 골 순서대로: 그때 스코어와 결승골 표시 */
+function goalTimeline(x){let a=0,b=0;const out=x.goals.map(e=>{if(e.side==='a')a++;else b++;return{e,sc:`${a}:${b}`}});
+  if(x.done&&x.sa!==x.sb){const ws=x.sa>x.sb?'a':'b',lo=Math.min(x.sa,x.sb);let k=0;for(const r of out)if(r.e.side===ws){if(k===lo){r.win=true;break}k++}}
+  return out}
+const goalRow=(x,r,i,del)=>`<li><span class="gn">${i+1}</span>${tmTag(r.e.side==='a'?x.a:x.b)}<span class="gsc">${r.sc}</span><span class="t"><span style="white-space:nowrap">⚽ ${gName(r.e.sm,r.e.sg)}</span>${r.e.am||r.e.ag?` <span class="as" style="white-space:nowrap">← ${gName(r.e.am,r.e.ag)} 어시</span>`:''}${r.win?' <span class="wg">⭐ 결승골</span>':''}</span>${del?`<button data-delgoal="${esc(r.e.id)}" aria-label="${i+1}번째 골 지우기">✕</button>`:''}</li>`;
 const gName=(sm,sg)=>sm?(nm(sm)?nmH(sm):'(삭제된 회원)'):sg?'용병'+sg:'모름';
 function openLive(id){liveId=id;try{sessionStorage.setItem('nsfc_live',id)}catch{}tDraft=null;tDirty=false;curGame=null;teamsOpen=null;
   if(location.hash==='#live')renderLive();else location.hash='#live'}
@@ -709,7 +716,7 @@ function renderLive(){
       <div class="mid">:</div>
       <div class="side ${cg.b}">${tmTag(cg.b)}<div class="sc">${cg.sb}</div>${cg.done?'':`<button class="add" data-add="b">${cg.b}팀 골 +</button>`}<div class="roster">${ros('b')}</div></div></div>
       <div style="text-align:center;margin-top:8px" class="cnt">${cg.seq}경기 · ${cg.done?(cg.sa===cg.sb?'무승부':(cg.sa>cg.sb?cg.a:cg.b)+'팀 승'):'진행 중'}</div>
-      <ul class="gl">${cg.goals.length?[...cg.goals].reverse().map(e=>{const l=e.side==='a'?cg.a:cg.b;return `<li>${tmTag(l)}<span class="t">⚽ ${gName(e.sm,e.sg)}${e.am||e.ag?` <span class="as">← ${gName(e.am,e.ag)} 어시</span>`:''}</span>${cg.done?'':`<button data-delgoal="${esc(e.id)}" aria-label="이 골 지우기">✕</button>`}</li>`}).join(''):'<li class="cnt">아직 골이 없어요</li>'}</ul>
+      <ul class="gl">${cg.goals.length?goalTimeline(cg).map((r,i)=>goalRow(cg,r,i,!cg.done)).join(''):'<li class="cnt">아직 골이 없어요</li>'}</ul>
       <div class="acts2">${!cg.goals.length||owner?`<button class="small danger" data-delgame="${esc(cg.id)}">경기 삭제</button>`:''}<span class="sp"></span>${cg.done?`<button class="btn ghost" data-done="0">다시 열기</button>`:`<button class="btn" data-done="1">경기 종료</button>`}</div>`}
   $('lvGames').innerHTML=html;
 }
