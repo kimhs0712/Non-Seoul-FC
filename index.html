@@ -142,6 +142,8 @@ tr.top td.rk span{display:inline-grid;place-items:center;width:26px;height:26px;
 tr.me td.nm{font-weight:800;color:var(--court)}
 .bar{display:block;width:36px;margin-left:auto;height:4px;border-radius:2px;background:var(--line);margin-top:4px}.bar i{display:block;height:100%;border-radius:2px;background:var(--court)}
 @media(max-width:600px){table{font-size:14px}th,td{padding:10px 5px}}
+td.nm{white-space:nowrap;min-width:4.2em}
+@media(max-width:400px){table{font-size:13px}th,td{padding:10px 3px}td.rk{width:28px}.bar{width:28px}}
 </style>
 <section id="v-ranking" hidden>
   <div class="head"><h2>시즌 기록</h2></div>
@@ -194,7 +196,7 @@ tr.me td.nm{font-weight:800;color:var(--court)}
 .done{font-size:12px;font-weight:800;border-radius:12px;padding:2px 8px;background:var(--chip);color:var(--court)}
 .done.no{background:transparent;color:var(--mut);border:1px solid var(--line)}
 .cats{padding:4px 0 14px}
-.cat{display:grid;grid-template-columns:3.2em minmax(0,1fr);align-items:center;gap:8px;margin-bottom:6px}
+.cat{display:grid;grid-template-columns:3.6em minmax(0,1fr);align-items:center;gap:8px;margin-bottom:6px}
 .cat>span{font-weight:700;font-size:15px}
 .stars{display:flex;gap:6px}
 .stars button{flex:1;max-width:56px;min-height:42px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
@@ -204,7 +206,7 @@ tr.me td.nm{font-weight:800;color:var(--court)}
 .bd .cat{margin-bottom:4px}.bd .cat>span{font-weight:600;color:var(--ink)}
 .bdbar{height:8px;border-radius:4px;background:var(--line);position:relative}.bdbar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--court)}
 .bdv{font-weight:800;color:var(--ink);width:2.4em;text-align:right}
-.bd .cat{grid-template-columns:3.2em minmax(0,1fr) auto}
+.bd .cat{grid-template-columns:3.6em minmax(0,1fr) auto}
 </style>
 <section id="v-rating" hidden>
   <div class="head"><h2>축구력 평가</h2><button class="small own" id="rLock" hidden>평가 마감</button></div>
@@ -294,7 +296,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=s=>{if(!s)return'날짜 미정';const[y,m,d]=s.split('-').map(Number);return `${m}월 ${d}일 (${'일월화수목금토'[new Date(y,m-1,d).getDay()]})`};
 const sum=o=>Object.values(o||{}).reduce((t,n)=>t+n,0);
 const genPw=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(6);crypto.getRandomValues(a);return[...a].map(x=>c[x%c.length]).join('')};
-const ERR={BAD_LOGIN:'이름 또는 비밀번호가 맞지 않아요.',TOO_MANY_TRIES:'로그인 시도가 너무 많아요. 15분 뒤에 다시 해 주세요.',SELF_VOTE:'자기 자신에게는 투표할 수 없어요.',SELF_RATE:'자기 자신은 평가할 수 없어요.',VOTE_CLOSED:'투표가 마감됐어요.',RATING_CLOSED:'평가가 마감됐어요.',NOT_ADMIN:'총무만 할 수 있어요.',PW_TOO_SHORT:'비밀번호는 6자 이상이어야 해요.',NAME_TAKEN:'이미 있는 이름이에요.',BAD_OLD_PW:'현재 비밀번호가 맞지 않아요.',KEEP_OWN_ADMIN:'내 관리자 권한은 끌 수 없어요.',CANNOT_DELETE_SELF:'나 자신은 삭제할 수 없어요.',ALREADY_SETUP:'이미 설정이 끝났어요. 로그인해 주세요.',NOT_CANDIDATE:'그 경기에 출석한 사람만 뽑을 수 있어요.',BAD_SCORE:'다섯 항목을 모두 골라 주세요.'};
+const ERR={BAD_LOGIN:'이름 또는 비밀번호가 맞지 않아요.',TOO_MANY_TRIES:'로그인 시도가 너무 많아요. 15분 뒤에 다시 해 주세요.',SELF_VOTE:'자기 자신에게는 투표할 수 없어요.',SELF_RATE:'자기 자신은 평가할 수 없어요.',VOTE_CLOSED:'투표가 마감됐어요.',RATING_CLOSED:'평가가 마감됐어요.',NOT_ADMIN:'총무만 할 수 있어요.',PW_TOO_SHORT:'비밀번호는 6자 이상이어야 해요.',NAME_TAKEN:'이미 있는 이름이에요.',BAD_OLD_PW:'현재 비밀번호가 맞지 않아요.',KEEP_OWN_ADMIN:'내 관리자 권한은 끌 수 없어요.',CANNOT_DELETE_SELF:'나 자신은 삭제할 수 없어요.',ALREADY_SETUP:'이미 설정이 끝났어요. 로그인해 주세요.',NOT_CANDIDATE:'그 경기에 출석한 사람만 뽑을 수 있어요.',BAD_SCORE:'여섯 항목을 모두 골라 주세요.'};
 const msg=e=>{const m=String(e?.message||e);for(const k in ERR)if(m.includes(k))return ERR[k];return '문제가 생겼어요: '+m};
 
 /* ---------- 서버 호출 ---------- */
@@ -308,7 +310,8 @@ async function rpc(fn,args){
   return j;}
 
 /* ---------- 상태 ---------- */
-const CATS=[['shoot','슛'],['passing','패스'],['touch','터치'],['defense','수비'],['sense','센스']];
+const CATS=[['shoot','슛'],['passing','패스'],['touch','터치'],['defense','수비'],['sense','센스'],['activity','활동량']];
+const rDone=mi=>!!mi&&CATS.every(([k])=>mi[k]);
 let openR=null,rDraft={};
 let S=null,me=null,owner=false,members=[],matches=[],sortKey='p',edit=null,draft=null,busy=false;
 const nm=id=>members.find(m=>m.id===id)?.name;
@@ -373,7 +376,7 @@ function render(){
   $('matchList').innerHTML=matches.length?matches.map(card).join(''):`<div class="empty">아직 기록된 경기가 없어요.${owner?' “+ 경기 추가”로 첫 경기를 기록해 보세요.':''}</div>`;
   /* 홈 */
   const openVotes=matches.filter(g=>!g.closed&&g.attend.some(id=>id!==me.id&&nm(id))&&!g.my_vote).length;
-  const myR=S.my_ratings||{},others=members.filter(m=>m.id!==me.id),rated=others.filter(m=>myR[m.id]?.shoot).length,closed=!!set.rating_closed;
+  const myR=S.my_ratings||{},others=members.filter(m=>m.id!==me.id),rated=others.filter(m=>rDone(myR[m.id])).length,closed=!!set.rating_closed;
   const todo=[];
   if(openVotes)todo.push(`<a class="hcard todo" href="#matches"><span class="ic">🏆</span><span class="tx"><b>MVP 투표하기</b><span>아직 투표 안 한 경기 ${openVotes}개</span></span><span class="go">투표 →</span></a>`);
   if(!closed&&others.length&&rated<others.length)todo.push(`<a class="hcard todo" href="#rating"><span class="ic">⭐</span><span class="tx"><b>축구력 평가하기</b><span>${rated}/${others.length}명 평가함</span></span><span class="go">평가 →</span></a>`);
@@ -384,15 +387,15 @@ function render(){
   /* 축구력 */
   $('rLock').textContent=closed?'평가 다시 열기':'평가 마감';
   $('rInfo').innerHTML=closed?`평가가 <b>마감</b>됐어요. 이 평균으로 1년을 치러요. (참여 ${S.raters}명)`
-    :`회원마다 <b>슛 · 패스 · 터치 · 수비 · 센스</b>를 1~5점으로 평가해 주세요. 다섯 항목 평균이 축구력이 되고, 다른 회원에게는 <b>최종 평균만</b> 보여요. 그리고 MVP 공동 1등이 나오면 <b>축구력이 낮은 사람</b>이 MVP가 돼요.<br><span class="cnt">내 평가 ${rated}/${others.length}명 · 지금까지 ${S.raters}명 참여 · 누가 몇 점 줬는지는 아무도 볼 수 없어요</span><div class="prog"><i style="width:${others.length?rated/others.length*100:0}%"></i></div>`;
+    :`회원마다 <b>슛 · 패스 · 터치 · 수비 · 센스 · 활동량</b>을 1~5점으로 평가해 주세요. 여섯 항목 평균이 축구력이 되고, 다른 회원에게는 <b>최종 평균만</b> 보여요. 그리고 MVP 공동 1등이 나오면 <b>축구력이 낮은 사람</b>이 MVP가 돼요.<br><span class="cnt">내 평가 ${rated}/${others.length}명 · 지금까지 ${S.raters}명 참여 · 누가 몇 점 줬는지는 아무도 볼 수 없어요</span><div class="prog"><i style="width:${others.length?rated/others.length*100:0}%"></i></div>`;
   const bd=S.my_breakdown||{};
-  $('rList').innerHTML=members.length?byName().map(m=>{const r=S.ratings?.[m.id],self=m.id===me.id,open=openR===m.id,mine=myR[m.id],ok=!!mine?.shoot;
-    const avg=`<span class="ravg">${r?`<b>${r.avg.toFixed(1)}</b> · ${r.n}명`:'–'}</span>`;
+  $('rList').innerHTML=members.length?byName().map(m=>{const r=S.ratings?.[m.id],self=m.id===me.id,open=openR===m.id,mine=myR[m.id],ok=rDone(mine);
+    const avg=`<span class="ravg">${r?`<b>${r.avg.toFixed(1)}</b> · ${r.n}명`:''}</span>`;
     let body='';
     if(open&&self)body=`<div class="bd">${bd.n?CATS.map(([k,l])=>`<div class="cat"><span>${l}</span><div class="bdbar"><i style="width:${(bd[k]||0)/5*100}%"></i></div><span class="bdv">${(bd[k]||0).toFixed(1)}</span></div>`).join('')+`<div style="margin-top:6px">내 세부 점수는 나만 볼 수 있어요. (${bd.n}명 평가)</div>`:'아직 받은 평가가 없어요. 세부 점수는 나만 볼 수 있어요.'}</div>`;
-    else if(open&&!closed){const d=rDraft[m.id]||{},filled=CATS.filter(([k])=>d[k]).length,av=filled===5?(CATS.reduce((t,[k])=>t+d[k],0)/5).toFixed(1):null;
+    else if(open&&!closed){const d=rDraft[m.id]||{},filled=CATS.filter(([k])=>d[k]).length,av=filled===CATS.length?(CATS.reduce((t,[k])=>t+d[k],0)/CATS.length).toFixed(1):null;
       body=`<div class="cats">${CATS.map(([k,l])=>`<div class="cat"><span>${l}</span><div class="stars">${[1,2,3,4,5].map(v=>`<button class="${d[k]===v?'on':''}" data-c="${k}" data-v="${v}" aria-label="${esc(m.name)} ${l} ${v}점">${v}</button>`).join('')}</div></div>`).join('')}
-        <div class="rsave"><span class="cnt">${av?`내가 준 평균 <b style="color:var(--ink)">${av}</b>`:`${filled}/5 항목 선택`}</span><button class="btn" data-rsave ${filled===5?'':'disabled'}>${ok?'수정 저장':'저장'}</button></div></div>`}
+        <div class="rsave"><span class="cnt">${av?`내가 준 평균 <b style="color:var(--ink)">${av}</b>`:`${filled}/${CATS.length} 항목 선택`}</span><button class="btn" data-rsave ${filled===CATS.length?'':'disabled'}>${ok?'수정 저장':'저장'}</button></div></div>`}
     return `<div class="rrow" data-id="${esc(m.id)}"><button class="rhead" data-open aria-expanded="${open}"><span class="rn">${esc(m.name)}${self?' (나)':''}</span>${self||closed?'':`<span class="done ${ok?'':'no'}">${ok?'✓ 평가함':'내 평가 전'}</span>`}${avg}<span class="tw">${(self||!closed)?(open?'−':'+'):''}</span></button>${body}</div>`}).join('')
     :'<div class="empty">등록된 회원이 없어요.</div>';
   /* 회원 (총무) */
@@ -413,11 +416,11 @@ document.addEventListener('click',e=>{if(!e.target.closest('#matchList,#homeBox'
   act(()=>rpc('vote_mvp',{p_token:token,p_match:g.id,p_candidate:b.dataset.who}))});
 $('rList').addEventListener('click',e=>{const row=e.target.closest('.rrow');if(!row)return;const id=row.dataset.id;
   if(e.target.closest('[data-open]')){if(S.settings?.rating_closed&&id!==me.id)return;openR=openR===id?null:id;
-    if(openR&&id!==me.id&&!rDraft[id]){const mi=(S.my_ratings||{})[id];rDraft[id]=mi?.shoot?Object.fromEntries(CATS.map(([k])=>[k,mi[k]])):{}}render();return}
+    if(openR&&id!==me.id&&!rDraft[id]){const mi=(S.my_ratings||{})[id];rDraft[id]=mi?.shoot?Object.fromEntries(CATS.filter(([k])=>mi[k]).map(([k])=>[k,mi[k]])):{}}render();return}
   const b=e.target.closest('[data-c]');if(b){(rDraft[id]??={})[b.dataset.c]=Number(b.dataset.v);render();return}
   if(e.target.closest('[data-rsave]')){const d=rDraft[id];if(!d||CATS.some(([k])=>!d[k]))return;
-    act(async()=>{await rpc('rate_member',{p_token:token,p_target:id,p_shoot:d.shoot,p_passing:d.passing,p_touch:d.touch,p_defense:d.defense,p_sense:d.sense});
-      const ids=byName().map(m=>m.id).filter(x=>x!==me.id),next=ids.find(x=>!(S.my_ratings||{})[x]?.shoot&&x!==id);openR=next||null;if(next&&!rDraft[next])rDraft[next]={}})}});
+    act(async()=>{await rpc('rate_member',{p_token:token,p_target:id,p_shoot:d.shoot,p_passing:d.passing,p_touch:d.touch,p_defense:d.defense,p_sense:d.sense,p_activity:d.activity});
+      const ids=byName().map(m=>m.id).filter(x=>x!==me.id),next=ids.find(x=>!rDone((S.my_ratings||{})[x])&&x!==id);openR=next||null;if(next&&!rDraft[next])rDraft[next]={}})}});
 
 $('rLock').addEventListener('click',()=>{const s=S.settings;act(()=>rpc('admin_set_settings',{p_token:token,p_club:s.club,p_season:s.season,p_rating_closed:!s.rating_closed}))});
 
