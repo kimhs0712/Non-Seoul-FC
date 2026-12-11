@@ -18,7 +18,7 @@ const SUPABASE_KEY = "sb_publishable_cHiZq7kbkN7B0_7NrsvPPw_x1zS5v86";   // Publ
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* 실내 풋살 코트 전광판: 코트 블루 + 흰 라인 + 조끼 코랄 / Black Han Sans + Noto Sans KR */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f1c);--ink:light-dark(#111628,#eef1fa);--mut:light-dark(#5b6378,#9aa3bb);--line:light-dark(#e3e6ee,#232a40);--card:light-dark(#fff,#121830);--chip:light-dark(#eef2ff,#1b2550);--court:light-dark(#1546d6,#10308f);--coral:#ff5a36;--gold:#ffc83d}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f1c);--ink:light-dark(#111628,#eef1fa);--mut:light-dark(#5b6378,#9aa3bb);--line:light-dark(#e3e6ee,#232a40);--card:light-dark(#fff,#121830);--chip:light-dark(#eef2ff,#1b2550);--court:light-dark(#1546d6,#10308f);--acc:light-dark(#1546d6,#7ea2ff);--coral:#ff5a36;--gold:#ffc83d}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -94,14 +94,17 @@ tr.pres td{background:light-dark(#fff6d6,#2b2410)}tr.pres td.nm{font-weight:800}
 .acct{position:absolute;top:0;right:0;min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.15);color:#fff;font-weight:700;cursor:pointer;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero .club{padding-right:120px}
 /* 홈: 단체사진 헤더 (team.jpg가 있을 때만). 사진 비율 그대로 보여서 모든 사람이 잘리지 않아요 */
-#appHero.photo{background:linear-gradient(180deg,rgba(8,16,48,0) 40%,rgba(8,16,48,.55) 72%,rgba(8,16,48,.9) 100%),url(team.jpg) center 45%/cover no-repeat,var(--court);aspect-ratio:1600/850;max-height:620px;min-height:190px;padding:0 max(5vw,16px) clamp(10px,2.5vw,24px);display:flex;align-items:flex-end}
+#appHero.photo{background:linear-gradient(180deg,rgba(8,16,48,0) 40%,rgba(8,16,48,.55) 72%,rgba(8,16,48,.9) 100%),url(team.jpg) center 20%/cover no-repeat,var(--court);width:100%;height:clamp(190px,min(53vw,62vh),520px);padding:0 max(5vw,16px) clamp(10px,2.5vw,24px);display:flex;align-items:flex-end}
 #appHero.photo .wrap{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #appHero.photo svg.lines{display:none}
 #appHero.photo .acct{position:static;order:2;max-width:none;background:rgba(8,16,48,.45);backdrop-filter:blur(4px)}
 #appHero.photo .club{margin:0;padding-right:0;font-size:clamp(28px,6vw,52px)}
 #appHero.photo .sub{font-size:clamp(13px,2vw,16px)}
 #appHero.photo .club,#appHero.photo .sub{text-shadow:0 2px 12px rgba(0,0,0,.6)}
-#appHero.photo .tblock{order:1}
+#appHero.photo .tblock{order:1;flex:1 1 auto}
+@media(max-width:600px){#appHero.photo .acct{display:none}}
+@media(max-width:430px){td.nm .crown{font-size:0;gap:0;padding:2px 5px;margin-left:4px}td.nm .crown svg{width:12px;height:12px}}
+@media(max-width:380px){table{font-size:12px}th{font-size:11px}td.nm{min-width:3.2em}td .bar{display:none}}
 #appHero.photo svg.lines{display:none}
 #appHero.photo .club,#appHero.photo .sub{text-shadow:0 2px 12px rgba(0,0,0,.55)}
 @media(max-width:600px){.hero .club{padding-right:0;margin-top:44px}}
@@ -157,11 +160,11 @@ th[aria-sort] button{color:var(--coral);font-weight:800}
 td.nm,th.nm{text-align:left;white-space:normal}
 td.rk{color:var(--mut);width:36px;text-align:center}
 tr.top td.rk span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--coral);color:#fff;font-weight:800}
-tr.me td.nm{font-weight:800;color:var(--court)}
-.bar{display:block;width:36px;margin-left:auto;height:4px;border-radius:2px;background:var(--line);margin-top:4px}.bar i{display:block;height:100%;border-radius:2px;background:var(--court)}
+tr.me td.nm{font-weight:800;color:var(--acc)}
+.bar{display:block;width:36px;margin-left:auto;height:4px;border-radius:2px;background:var(--line);margin-top:4px}.bar i{display:block;height:100%;border-radius:2px;background:var(--acc)}
 @media(max-width:600px){table{font-size:14px}th,td{padding:10px 5px}}
 td.nm{white-space:nowrap;min-width:4.2em}
-@media(max-width:400px){table{font-size:13px}th,td{padding:10px 3px}td.rk{width:28px}.bar{width:28px}}
+@media(max-width:430px){table{font-size:13px}th{font-size:12px}th,td{padding:10px 2px}td.rk{width:24px}.bar{width:24px}td.nm{min-width:3.6em}tr.top td.rk span{width:22px;height:22px}}
 </style>
 <section id="v-ranking" hidden>
   <div class="head"><h2>시즌 기록</h2></div>
@@ -204,7 +207,7 @@ td.nm{white-space:nowrap;min-width:4.2em}
 <style>
 .rinfo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:15px}
 .rinfo b{color:var(--coral)}
-.prog{height:8px;border-radius:4px;background:var(--line);margin-top:10px;overflow:hidden}.prog i{display:block;height:100%;background:var(--court)}
+.prog{height:8px;border-radius:4px;background:var(--line);margin-top:10px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .rrow .rn{font-weight:700}
 .ravg{text-align:right;white-space:nowrap;font-size:14px;color:var(--mut)}
@@ -212,17 +215,18 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .prog2{background:var(--card);border:2px solid var(--court);border-radius:14px;padding:0 16px;margin-bottom:14px}
 .prog2 summary{min-height:52px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:800;list-style:none}
 .prog2 summary::-webkit-details-marker{display:none}
-.prog2 summary .cnt{font-weight:400;flex:1}.prog2 summary .tw{color:var(--mut)}
+.prog2 summary .cnt{font-weight:400;flex:1}
+@media(max-width:400px){.prog2 summary{font-size:15px}.prog2 summary .cnt{font-size:12px}}.prog2 summary .tw{color:var(--mut)}
 .prog2[open] summary .tw{transform:rotate(45deg)}
 .pg{display:grid;grid-template-columns:minmax(0,1fr) 90px 3.6em;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .pg .nm2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pg .bdbar i{background:var(--court)}.pg.ok .bdbar i{background:#1f9d55}
+.pg .bdbar i{background:var(--acc)}.pg.ok .bdbar i{background:#1f9d55}
 .pg .c{text-align:right;font-weight:800;white-space:nowrap}.pg.zero .c{color:var(--coral)}
 .pgact{display:flex;gap:8px;padding:10px 0 14px;border-top:1px solid var(--line)}
 .rrow{grid-template-columns:minmax(0,1fr);padding:0}
 .rhead{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer}
 .rhead .rn{flex:1}.rhead .tw{color:var(--mut);font-size:18px;width:18px;text-align:center}
-.done{font-size:12px;font-weight:800;border-radius:12px;padding:2px 8px;background:var(--chip);color:var(--court)}
+.done{font-size:12px;font-weight:800;border-radius:12px;padding:2px 8px;background:var(--chip);color:var(--acc)}
 .done.no{background:transparent;color:var(--mut);border:1px solid var(--line)}
 .cats{padding:4px 0 14px}
 .cat{display:grid;grid-template-columns:3.6em minmax(0,1fr);align-items:center;gap:8px;margin-bottom:6px}
@@ -233,7 +237,7 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .rsave{display:flex;align-items:center;gap:10px;margin-top:10px}.rsave .cnt{flex:1}
 .bd{padding:0 0 14px;font-size:14px;color:var(--mut)}
 .bd .cat{margin-bottom:4px}.bd .cat>span{font-weight:600;color:var(--ink)}
-.bdbar{height:8px;border-radius:4px;background:var(--line);position:relative}.bdbar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--court)}
+.bdbar{height:8px;border-radius:4px;background:var(--line);position:relative}.bdbar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc)}
 .bdv{font-weight:800;color:var(--ink);width:2.4em;text-align:right}
 .bd .cat{grid-template-columns:3.6em minmax(0,1fr) auto}
 </style>
@@ -314,6 +318,7 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .step b{width:22px;text-align:center}
 .step button{width:36px;height:40px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
 @media(max-width:600px){.step button{width:34px}.dlg{padding:16px}}
+@media(max-width:400px){.phead,.prow{grid-template-columns:30px minmax(0,1fr) 82px 82px;gap:4px}.step button{width:28px;height:38px}.step b{width:18px;font-size:15px}.dlg{padding:14px 10px}.ov{padding:12px 6px}.prow input{width:22px;height:22px}}
 .acts2{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.acts2 .sp{flex:1}
 </style>
 <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
