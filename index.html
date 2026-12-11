@@ -93,14 +93,25 @@ tr.pres td{background:light-dark(#fff6d6,#2b2410)}tr.pres td.nm{font-weight:800}
 <style>
 .acct{position:absolute;top:0;right:0;min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.15);color:#fff;font-weight:700;cursor:pointer;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero .club{padding-right:120px}
+/* 홈: 단체사진 헤더 (team.jpg가 있을 때만). 사진 비율 그대로 보여서 모든 사람이 잘리지 않아요 */
+#appHero.photo{background:linear-gradient(180deg,rgba(8,16,48,0) 40%,rgba(8,16,48,.55) 72%,rgba(8,16,48,.9) 100%),url(team.jpg) center 45%/cover no-repeat,var(--court);aspect-ratio:1600/850;max-height:620px;min-height:190px;padding:0 max(5vw,16px) clamp(10px,2.5vw,24px);display:flex;align-items:flex-end}
+#appHero.photo .wrap{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#appHero.photo svg.lines{display:none}
+#appHero.photo .acct{position:static;order:2;max-width:none;background:rgba(8,16,48,.45);backdrop-filter:blur(4px)}
+#appHero.photo .club{margin:0;padding-right:0;font-size:clamp(28px,6vw,52px)}
+#appHero.photo .sub{font-size:clamp(13px,2vw,16px)}
+#appHero.photo .club,#appHero.photo .sub{text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#appHero.photo .tblock{order:1}
+#appHero.photo svg.lines{display:none}
+#appHero.photo .club,#appHero.photo .sub{text-shadow:0 2px 12px rgba(0,0,0,.55)}
 @media(max-width:600px){.hero .club{padding-right:0;margin-top:44px}}
 </style>
-<header class="band hero">
+<header class="band hero" id="appHero">
   <svg class="lines" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.5"><rect x="6" y="6" width="388" height="188"/><line x1="200" y1="6" x2="200" y2="194"/><circle cx="200" cy="100" r="30"/><path d="M6 50 A50 50 0 0 1 6 150"/><path d="M394 50 A50 50 0 0 0 394 150"/></g></svg>
   <div class="wrap">
     <button class="acct" id="acctBtn">내 계정</button>
-    <h1 class="club" id="clubName">논서울FC</h1>
-    <p class="sub" id="season">2027 시즌 기록</p>
+    <div class="tblock"><h1 class="club" id="clubName">논서울FC</h1>
+    <p class="sub" id="season">2027 시즌 기록</p></div>
   </div>
 </header>
 
@@ -372,8 +383,10 @@ const refresh=()=>{if(token&&!draft&&!busy&&!document.hidden)load().catch(()=>{}
 setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh);
 
 /* ---------- 화면 전환 ---------- */
+let hasPhoto=false;{const im=new Image();im.onload=()=>{hasPhoto=true;route()};im.src='team.jpg'}
 function route(){const ok=['home','ranking','matches','rating','my',...(owner?['members']:[])];const v=(location.hash||'#home').slice(1);const cur=ok.includes(v)?v:'home';
   for(const s of['home','ranking','matches','rating','my','members'])$('v-'+s).hidden=s!==cur;
+  $('appHero').classList.toggle('photo',hasPhoto&&cur==='home');
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
 addEventListener('hashchange',route);
 
