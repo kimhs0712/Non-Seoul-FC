@@ -352,7 +352,8 @@ td.nm{white-space:nowrap;min-width:4.2em}
 </section>
 
 <section id="v-live" hidden>
-  <div class="lv-top"><button class="small" id="lvBack">← 경기</button><h2 id="lvTitle">실시간 기록</h2></div>
+  <div class="lv-top"><button class="small" id="lvBack">← 경기</button><h2 id="lvTitle">실시간 기록</h2><button class="small own" id="lvLock" hidden>기록 종료</button></div>
+  <div class="lvbox" id="lvLocked" hidden style="border:2px solid var(--ink);font-weight:700">🔒 이날 경기 기록이 종료됐어요. 기록은 볼 수만 있어요.<span class="cnt" style="display:block;font-weight:400" id="lvLockSub"></span></div>
   <details class="lvbox" id="lvTeams"></details>
   <div class="lvbox" id="lvGames"></div>
 </section>
@@ -450,7 +451,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=s=>{if(!s)return'날짜 미정';const[y,m,d]=s.split('-').map(Number);return `${m}월 ${d}일 (${'일월화수목금토'[new Date(y,m-1,d).getDay()]})`};
 const sum=o=>Object.values(o||{}).reduce((t,n)=>t+n,0);
 const genPw=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(6);crypto.getRandomValues(a);return[...a].map(x=>c[x%c.length]).join('')};
-const ERR={BAD_LOGIN:'이름 또는 비밀번호가 맞지 않아요.',TOO_MANY_TRIES:'로그인 시도가 너무 많아요. 15분 뒤에 다시 해 주세요.',SELF_VOTE:'자기 자신에게는 투표할 수 없어요.',SELF_RATE:'자기 자신은 평가할 수 없어요.',VOTE_CLOSED:'투표가 마감됐어요.',RATING_CLOSED:'평가가 마감됐어요.',NOT_ADMIN:'총무만 할 수 있어요.',PW_TOO_SHORT:'비밀번호는 6자 이상이어야 해요.',NAME_TAKEN:'이미 있는 이름이에요.',BAD_OLD_PW:'현재 비밀번호가 맞지 않아요.',KEEP_OWN_ADMIN:'내 관리자 권한은 끌 수 없어요.',CANNOT_DELETE_SELF:'나 자신은 삭제할 수 없어요.',ALREADY_SETUP:'이미 설정이 끝났어요. 로그인해 주세요.',NOT_CANDIDATE:'그 경기에 출석한 사람만 뽑을 수 있어요.',BAD_SCORE:'여섯 항목을 모두 골라 주세요.'};
+const ERR={BAD_LOGIN:'이름 또는 비밀번호가 맞지 않아요.',TOO_MANY_TRIES:'로그인 시도가 너무 많아요. 15분 뒤에 다시 해 주세요.',SELF_VOTE:'자기 자신에게는 투표할 수 없어요.',SELF_RATE:'자기 자신은 평가할 수 없어요.',VOTE_CLOSED:'투표가 마감됐어요.',RATING_CLOSED:'평가가 마감됐어요.',NOT_ADMIN:'총무만 할 수 있어요.',PW_TOO_SHORT:'비밀번호는 6자 이상이어야 해요.',NAME_TAKEN:'이미 있는 이름이에요.',BAD_OLD_PW:'현재 비밀번호가 맞지 않아요.',KEEP_OWN_ADMIN:'내 관리자 권한은 끌 수 없어요.',CANNOT_DELETE_SELF:'나 자신은 삭제할 수 없어요.',DAY_LOCKED:'총무가 이날 경기 기록을 종료했어요. 고칠 게 있으면 총무에게 말해 주세요.',ALREADY_SETUP:'이미 설정이 끝났어요. 로그인해 주세요.',NOT_CANDIDATE:'그 경기에 출석한 사람만 뽑을 수 있어요.',BAD_SCORE:'여섯 항목을 모두 골라 주세요.'};
 const msg=e=>{const m=String(e?.message||e);for(const k in ERR)if(m.includes(k))return ERR[k];return '문제가 생겼어요: '+m};
 
 /* ---------- 서버 호출 ---------- */
@@ -480,7 +481,7 @@ async function load(){
   const my=++loadSeq,st=await rpc('get_state',{p_token:token});if(my!==loadSeq)return; /* 더 늦게 시작한 새로고침이 있으면 이 결과는 버려요 */
   S=st;me=S.me;owner=!!me.is_admin;members=S.members;
   matches=S.matches.map(g=>{const goals={},assists={};for(const p of g.players){if(p.goals)goals[p.member_id]=p.goals;if(p.assists)assists[p.member_id]=p.assists}
-    return{id:g.id,date:g.date,video:g.video,closed:g.closed,votes:g.votes||{},vote_total:g.vote_total||0,winners:g.winners||[],my_vote:g.my_vote,attend:g.players.filter(p=>p.attended).map(p=>p.member_id),goals,assists,live:!!g.live,teams:g.teams||[],games:(g.games||[]).map(x=>({...x,sa:x.goals.filter(e=>e.side==='a').length,sb:x.goals.filter(e=>e.side==='b').length}))}});
+    return{id:g.id,date:g.date,video:g.video,closed:g.closed,votes:g.votes||{},vote_total:g.vote_total||0,winners:g.winners||[],my_vote:g.my_vote,attend:g.players.filter(p=>p.attended).map(p=>p.member_id),goals,assists,live:!!g.live,locked:!!g.locked,teams:g.teams||[],games:(g.games||[]).map(x=>({...x,sa:x.goals.filter(e=>e.side==='a').length,sb:x.goals.filter(e=>e.side==='b').length}))}});
   $('gate').hidden=true;$('app').hidden=false;route();if(!draft)render();}
 /* 바뀐 게 있을 때만 전체 기록을 내려받아요 (무료 전송량 절약) */
 let checking=false;
@@ -529,7 +530,7 @@ function card(g){
   if(g.closed)vote=`<div class="vote"><div class="vt">MVP <span>투표 마감 · ${tot}표</span></div>${win.length?win.map(id=>`<span class="mvp">🏆 ${nmH(id)} · ${t[id]}표</span>`).join(' '):'<span class="cnt">투표가 없었어요</span>'}
     ${tally.length?`<div class="tally">${tally.map(([id,c])=>`${nmH(id)} ${c}`).join(' · ')}</div>`:''}${owner?`<div class="vact"><button class="small" data-share="${esc(g.id)}">📋 단톡용 결과 복사</button></div>`:''}</div>`;
   else if(cands.length)vote=`<div class="vote"><div class="vt">MVP 투표 <span>${tot}명 참여 · ${owner?'득표수는 총무만 보여요':'결과는 마감 후 공개'}</span></div><div class="cands">${cands.map(id=>`<button class="cand ${g.my_vote===id?'mine':''}" data-vote="${esc(g.id)}" data-who="${esc(id)}">${nmH(id)}${owner&&t[id]?` <i>${t[id]}</i>`:''}</button>`).join('')}</div>${g.my_vote?'':'<div class="cnt" style="margin-top:6px">눌러서 투표하고, 다른 사람을 누르면 바꿀 수 있어요.</div>'}</div>`;
-  return `<article class="match"><div class="mtop"><div class="mdate">${esc(fmtDate(g.date))}</div><div class="score">${sum(g.goals)}골<small>출석 ${g.attend.length}명${g.games.length?' · '+g.games.length+'경기':''}</small></div></div>
+  return `<article class="match"><div class="mtop"><div class="mdate">${esc(fmtDate(g.date))}</div><div class="score">${sum(g.goals)}골<small>출석 ${g.attend.length}명${g.games.length?' · '+g.games.length+'경기':''}${g.locked?' · 🔒 기록 종료':''}</small></div></div>
     ${(()=>{if(!g.games.length)return sc||as?`<div class="chips">${sc}${as}</div>`:'';
       const sel=g.games.find(x=>x.id===cardSel[g.id]);
       const pills=`<div class="mgames"><button class="${sel?'':'on'}" data-cg="${esc(g.id)}|">이날 전체</button>${g.games.map(x=>`<button class="${sel&&sel.id===x.id?'on':''}" data-cg="${esc(g.id)}|${esc(x.id)}">${x.done?'':'🔴 '}${x.seq}경기 ${tmTag(x.a)} ${x.sa}:${x.sb} ${tmTag(x.b)}</button>`).join('')}</div>`;
@@ -540,7 +541,7 @@ function card(g){
         ${cnt('g')||cnt('a')?`<div class="chips" style="margin:6px 0">${cnt('g')}${cnt('a')}</div>`:''}
         <ul class="gl">${sel.goals.length?goalTimeline(sel).map((r,i)=>goalRow(sel,r,i,false)).join(''):'<li class="cnt">골이 없었어요</li>'}</ul></div>`})()}
     ${(()=>{const r=dayWDL(g,me.id);return r.n?`<div class="cnt" style="margin-bottom:6px">나의 이날 성적: <b style="color:var(--ink)">${wdlTxt(r)}</b></div>`:''})()}
-    <div class="mfoot"><button class="livebtn" data-live="${esc(g.id)}">⚽ 실시간 기록</button><span class="sp"></span>${vid}${owner?`<button class="small" data-edit="${esc(g.id)}">수정</button>`:''}</div>
+    <div class="mfoot"><button class="livebtn" data-live="${esc(g.id)}">${g.locked?'📋 경기 기록 보기':'⚽ 실시간 기록'}</button><span class="sp"></span>${vid}${owner?`<button class="small" data-edit="${esc(g.id)}">수정</button>`:''}</div>
     ${vote}</article>`}
 
 function render(){
@@ -573,7 +574,7 @@ function render(){
   const openVotes=matches.filter(g=>!g.closed&&g.attend.some(id=>id!==me.id&&nm(id))&&!g.my_vote).length;
   const myR=S.my_ratings||{},others=members.filter(m=>m.id!==me.id),rated=others.filter(m=>rDone(myR[m.id])).length,closed=!!set.rating_closed;
   const todayM=matches.find(g=>g.date===today()),liveG=todayM?.games.filter(x=>!x.done).length||0;
-  const cta=`<button class="hcard todo" data-today style="width:100%;border-color:var(--ink);cursor:pointer;font:inherit;text-align:left"><span class="ic">⚽</span><span class="tx"><b>${todayM?'오늘 경기 기록 이어가기':'오늘 경기 기록하기'}</b><span>${todayM?`${todayM.games.length}경기 기록됨${liveG?' · 진행 중 '+liveG+'경기':''}`:'팀 짜고 경기마다 골·어시를 실시간으로 기록해요'}</span></span><span class="go">시작 →</span></button>`;
+  const cta=`<button class="hcard todo" data-today style="width:100%;border-color:var(--ink);cursor:pointer;font:inherit;text-align:left"><span class="ic">⚽</span><span class="tx"><b>${todayM?.locked?'오늘 경기 기록 보기':todayM?'오늘 경기 기록 이어가기':'오늘 경기 기록하기'}</b><span>${todayM?`${todayM.games.length}경기 기록됨${todayM.locked?' · 🔒 기록 종료':liveG?' · 진행 중 '+liveG+'경기':''}`:'팀 짜고 경기마다 골·어시를 실시간으로 기록해요'}</span></span><span class="go">시작 →</span></button>`;
   const todo=[];
   const lastB=(()=>{try{return Number(localStorage.getItem('nsfc_last_backup'))||0}catch{return 0}})();
   if(owner&&matches.length&&Date.now()-lastB>30*864e5)todo.push(`<a class="hcard todo" href="#members"><span class="ic">💾</span><span class="tx"><b>기록 백업하기</b><span>${lastB?'마지막 백업 '+new Date(lastB).toLocaleDateString('ko-KR'):'아직 백업한 적이 없어요'} · 총무만 보여요</span></span><span class="go">백업 →</span></a>`);
@@ -690,18 +691,22 @@ async function openToday(){try{const id=await rpc('live_open_day',{p_token:token
 function renderLive(){
   const g=matches.find(m=>m.id===liveId);
   if(!g){$('lvTitle').textContent='실시간 기록';$('lvTeams').hidden=true;$('lvGames').innerHTML='<div class="empty">기록할 날을 찾지 못했어요. 홈에서 ‘오늘 경기 기록하기’를 눌러 주세요.</div>';return}
-  $('lvTeams').hidden=false;$('lvTitle').textContent=fmtDate(g.date);
+  const L=g.locked;$('lvTeams').hidden=false;$('lvTitle').textContent=fmtDate(g.date);
+  $('lvLocked').hidden=!L;$('lvLockSub').textContent=owner?'고칠 게 있으면 오른쪽 위 ‘기록 다시 열기’를 누르세요.':'고칠 게 있으면 총무에게 말해 주세요.';
+  $('lvLock').hidden=!owner;$('lvLock').textContent=L?'기록 다시 열기':'기록 종료';$('lvLock').dataset.arm='';$('lvLock').classList.toggle('danger',!L);
   if(!tDirty||!tDraft){const asg={},gs={A:0,B:0,C:0};for(const t of g.teams){gs[t.label]=t.guests;for(const id of t.members)asg[id]=t.label}
     tDraft={count:Math.max(2,g.teams.length||2),asg,gs}}
   const labels=LBL.slice(0,tDraft.count),cnt=l=>Object.values(tDraft.asg).filter(x=>x===l).length;
-  if(teamsOpen===null)teamsOpen=!g.games.length;
+  if(teamsOpen===null)teamsOpen=!g.games.length&&!L;
   const sumTxt=labels.map(l=>`${l} ${cnt(l)}명${tDraft.gs[l]?'+용병'+tDraft.gs[l]:''}`).join(' · ');
+  if(L){$('lvTeams').open=false;$('lvTeams').innerHTML=`<summary>팀 구성 <span class="cnt">${sumTxt}</span><span class="tw">🔒</span></summary>`}
+  else{
   $('lvTeams').open=teamsOpen||tDirty;
   $('lvTeams').innerHTML=`<summary>팀 구성 <span class="cnt">${sumTxt}${tDirty?' · <b style="color:var(--coral)">저장 안 됨</b>':''}</span><span class="tw">${$('lvTeams').open?'−':'＋'}</span></summary>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 10px"><div class="seg"><button data-cnt="2" class="${tDraft.count===2?'on':''}">2팀</button><button data-cnt="3" class="${tDraft.count===3?'on':''}">3팀</button></div><span class="cnt">이름 옆 팀 버튼을 눌러 배정해요. 다시 누르면 빠져요.</span></div>
     <div class="gsum">${labels.map(l=>`<div>${tmTag(l)} <b>${cnt(l)}명</b><div class="gst">용병 <button data-g="${l}" data-d="-1" aria-label="${l}팀 용병 빼기">−</button><b>${tDraft.gs[l]}</b><button data-g="${l}" data-d="1" aria-label="${l}팀 용병 더하기">+</button></div></div>`).join('')}</div>
     ${byName().map(m=>`<div class="asg" data-id="${esc(m.id)}"><span class="pn">${nmH(m.id)}</span><span class="bt">${labels.map(l=>`<button class="${tDraft.asg[m.id]===l?'on '+l:''}" data-t="${l}" aria-label="${esc(m.name)} ${l}팀">${l}</button>`).join('')}</span></div>`).join('')}
-    <div class="acts2"><span class="cnt" style="align-self:center">새 경기를 시작할 때 이 구성이 그대로 들어가요.</span><span class="sp"></span><button class="btn" id="tSave" ${tDirty?'':'disabled'}>팀 저장</button></div>`;
+    <div class="acts2"><span class="cnt" style="align-self:center">새 경기를 시작할 때 이 구성이 그대로 들어가요.</span><span class="sp"></span><button class="btn" id="tSave" ${tDirty?'':'disabled'}>팀 저장</button></div>`;}
   /* 판 */
   const saved=g.teams.map(t=>t.label).sort();
   const pairs=saved.length===3?[['A','B'],['B','C'],['A','C']]:saved.length===2?[[saved[0],saved[1]]]:[];
@@ -709,18 +714,22 @@ function renderLive(){
   if(cg)curGame=cg.id;
   let html=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><b>경기 기록 <span class="cnt">${g.games.length}경기</span></b></div>`;
   if(g.games.length)html+=`<div class="glist">${g.games.map(x=>`<button class="gpill ${cg&&x.id===cg.id?'on':''}" data-gm="${esc(x.id)}">${x.done?'':'<span class="live"></span>'}${x.seq}경기 ${tmTag(x.a)} ${x.sa}:${x.sb} ${tmTag(x.b)}</button>`).join('')}</div>`;
-  if(!pairs.length)html+=`<div class="empty">먼저 위에서 팀을 짜고 <b>팀 저장</b>을 눌러 주세요.</div>`;
+  if(L){}
+  else if(!pairs.length)html+=`<div class="empty">먼저 위에서 팀을 짜고 <b>팀 저장</b>을 눌러 주세요.</div>`;
   else html+=`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px"><span class="cnt">새 경기:</span>${pairs.map(([a,b])=>`<button class="small" data-new="${a}${b}" ${tDirty?'disabled':''}>${tmTag(a)} vs ${tmTag(b)}</button>`).join('')}${tDirty?'<span class="cnt">팀을 먼저 저장하세요</span>':''}</div>`;
   if(cg){const ros=side=>{const ids=side==='a'?cg.a_members:cg.b_members,gn=side==='a'?cg.a_guests:cg.b_guests;return ids.filter(nm).map(id=>esc(nm(id))).concat(Array.from({length:gn},(_,i)=>'용병'+(i+1))).join(', ')||'명단 없음'};
-    html+=`<div class="sb"><div class="side ${cg.a}">${tmTag(cg.a)}<div class="sc">${cg.sa}</div>${cg.done?'':`<button class="add" data-add="a">${cg.a}팀 골 +</button>`}<div class="roster">${ros('a')}</div></div>
+    html+=`<div class="sb"><div class="side ${cg.a}">${tmTag(cg.a)}<div class="sc">${cg.sa}</div>${cg.done||L?'':`<button class="add" data-add="a">${cg.a}팀 골 +</button>`}<div class="roster">${ros('a')}</div></div>
       <div class="mid">:</div>
-      <div class="side ${cg.b}">${tmTag(cg.b)}<div class="sc">${cg.sb}</div>${cg.done?'':`<button class="add" data-add="b">${cg.b}팀 골 +</button>`}<div class="roster">${ros('b')}</div></div></div>
+      <div class="side ${cg.b}">${tmTag(cg.b)}<div class="sc">${cg.sb}</div>${cg.done||L?'':`<button class="add" data-add="b">${cg.b}팀 골 +</button>`}<div class="roster">${ros('b')}</div></div></div>
       <div style="text-align:center;margin-top:8px" class="cnt">${cg.seq}경기 · ${cg.done?(cg.sa===cg.sb?'무승부':(cg.sa>cg.sb?cg.a:cg.b)+'팀 승'):'진행 중'}</div>
-      <ul class="gl">${cg.goals.length?goalTimeline(cg).map((r,i)=>goalRow(cg,r,i,!cg.done)).join(''):'<li class="cnt">아직 골이 없어요</li>'}</ul>
-      <div class="acts2">${!cg.goals.length||owner?`<button class="small danger" data-delgame="${esc(cg.id)}">경기 삭제</button>`:''}<span class="sp"></span>${cg.done?`<button class="btn ghost" data-done="0">다시 열기</button>`:`<button class="btn" data-done="1">경기 종료</button>`}</div>`}
+      <ul class="gl">${cg.goals.length?goalTimeline(cg).map((r,i)=>goalRow(cg,r,i,!cg.done&&!L)).join(''):'<li class="cnt">아직 골이 없어요</li>'}</ul>
+      ${L?'':`<div class="acts2">${!cg.goals.length||owner?`<button class="small danger" data-delgame="${esc(cg.id)}">경기 삭제</button>`:''}<span class="sp"></span>${cg.done?`<button class="btn ghost" data-done="0">다시 열기</button>`:`<button class="btn" data-done="1">경기 종료</button>`}</div>`}`}
   $('lvGames').innerHTML=html;
 }
 $('lvBack').addEventListener('click',()=>{location.hash='#matches'});
+$('lvLock').addEventListener('click',()=>{const b=$('lvLock'),g=matches.find(m=>m.id===liveId);if(!g)return;
+  if(!g.locked&&!b.dataset.arm){b.dataset.arm='1';b.textContent='진행 중 경기까지 모두 종료할까요? 확인';setTimeout(()=>{if(b.dataset.arm){b.dataset.arm='';b.textContent='기록 종료'}},5000);return}
+  act(()=>rpc('admin_lock_day',{p_token:token,p_match:liveId,p_lock:!g.locked}))});
 $('lvTeams').addEventListener('toggle',()=>{teamsOpen=$('lvTeams').open;const tw=$('lvTeams').querySelector('.tw');if(tw)tw.textContent=teamsOpen?'−':'＋'});
 $('lvTeams').addEventListener('click',e=>{
   const c=e.target.closest('[data-cnt]');if(c){tDraft.count=Number(c.dataset.cnt);if(tDraft.count===2){for(const k in tDraft.asg)if(tDraft.asg[k]==='C')delete tDraft.asg[k];tDraft.gs.C=0}tDirty=true;renderLive();return}
