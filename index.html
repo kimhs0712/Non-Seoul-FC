@@ -150,7 +150,10 @@ tr.pres td{background:light-dark(#fff6d6,#2b2410)}tr.pres td.nm{font-weight:800}
 .cell .k{font-size:13px;color:#aab3d0}
 .cell .num{font-size:clamp(30px,6vw,48px);color:var(--gold);margin:4px 0 2px}
 .cell:last-child .num{color:#fff}
-.cell .who{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .who{font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cell .num small{font:700 .42em "Noto Sans KR",sans-serif;margin-left:2px;color:inherit;opacity:.85}
+.board.home{text-decoration:none;margin-bottom:0}
+.sumline{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin:8px 2px 0}.sumline b{color:var(--coral)}
 @media(max-width:600px){.cell{padding:10px 6px}}
 table{width:100%;border-collapse:collapse}
 th,td{padding:12px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -197,6 +200,8 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .cand{min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .cand i{font-style:normal;color:var(--mut);font-weight:800}
 .cand.mine{border-color:var(--coral);background:var(--coral);color:#fff}.cand.mine i{color:#fff}
+.tally{margin-top:8px;font-size:13px;color:var(--mut);line-height:1.9}.tally .crown{font-size:10px;padding:0 6px 0 4px}
+.vact{margin-top:10px}
 .mvp{display:inline-flex;align-items:center;gap:6px;background:var(--gold);color:#3a2a00;font-weight:800;border-radius:20px;padding:4px 12px;font-size:14px}
 </style>
 <section id="v-matches" hidden>
@@ -387,7 +392,7 @@ const rVis=()=>!!S?.ratings_visible;
 async function load(){
   S=await rpc('get_state',{p_token:token});me=S.me;owner=!!me.is_admin;members=S.members;
   matches=S.matches.map(g=>{const goals={},assists={};for(const p of g.players){if(p.goals)goals[p.member_id]=p.goals;if(p.assists)assists[p.member_id]=p.assists}
-    return{id:g.id,date:g.date,video:g.video,closed:g.closed,votes:g.votes||{},winners:g.winners||[],my_vote:g.my_vote,attend:g.players.filter(p=>p.attended).map(p=>p.member_id),goals,assists}});
+    return{id:g.id,date:g.date,video:g.video,closed:g.closed,votes:g.votes||{},vote_total:g.vote_total||0,winners:g.winners||[],my_vote:g.my_vote,attend:g.players.filter(p=>p.attended).map(p=>p.member_id),goals,assists}});
   $('gate').hidden=true;$('app').hidden=false;route();if(!draft)render();}
 const refresh=()=>{if(token&&!draft&&!busy&&!document.hidden)load().catch(()=>{})};
 setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh);
@@ -406,7 +411,10 @@ function stats(){const st={};for(const m of members)st[m.id]={id:m.id,name:m.nam
     for(const[id,n]of Object.entries(g.assists))if(st[id])st[id].a+=n;
     for(const id of winners(g))if(st[id])st[id].mvp++;}
   return Object.values(st).map(s=>({...s,p:s.g+s.a}));}
-function leader(list,k){const max=Math.max(0,...list.map(s=>s[k]));if(!max)return null;const who=list.filter(s=>s[k]===max).map(s=>s.name);return{max,who:who.length>2?who.slice(0,2).join(', ')+` 외 ${who.length-2}명`:who.join(', ')}}
+/* 동률이면 축구력이 낮은 사람이 위 (그다음 이름순) */
+const tbi=id=>{const i=(S?.tiebreak||[]).indexOf(id);return i<0?1e9:i};
+const cmpBy=k=>(x,y)=>y[k]-x[k]||tbi(x.id)-tbi(y.id)||x.name.localeCompare(y.name,'ko');
+function leader(list,k){const max=Math.max(0,...list.map(s=>s[k]));if(!max)return null;const who=list.filter(s=>s[k]===max).sort(cmpBy(k)).map(s=>s.name);return{max,who:who.length>2?who.slice(0,2).join(', ')+` 외 ${who.length-2}명`:who.join(', ')}}
 const byName=()=>[...members].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
 
 function card(g){
@@ -415,9 +423,11 @@ function card(g){
   const vid=/^https:\/\//.test(g.video||'')?`<a class="yt" href="${esc(g.video)}" target="_blank" rel="noopener">▶ 경기 영상</a>`:'';
   const t=g.votes,total=sum(t),win=winners(g);
   const cands=g.attend.filter(id=>nm(id)&&id!==me.id).sort((a,b)=>nm(a).localeCompare(nm(b),'ko'));
-  let vote='';
-  if(g.closed)vote=`<div class="vote"><div class="vt">MVP <span>투표 마감 · ${total}표</span></div>${win.length?win.map(id=>`<span class="mvp">🏆 ${nmH(id)} · ${t[id]}표</span>`).join(' '):'<span class="cnt">투표가 없었어요</span>'}</div>`;
-  else if(cands.length)vote=`<div class="vote"><div class="vt">MVP 투표 <span>${total}표 · 눌러서 투표, 다시 눌러 바꾸기</span></div><div class="cands">${cands.map(id=>`<button class="cand ${g.my_vote===id?'mine':''}" data-vote="${esc(g.id)}" data-who="${esc(id)}">${win.includes(id)?'🏆 ':''}${nmH(id)}${t[id]?` <i>${t[id]}</i>`:''}</button>`).join('')}</div></div>`;
+  let vote='';const tot=g.vote_total||0;
+  const tally=Object.entries(t).filter(([id,c])=>c>0&&nm(id)).sort((a,b)=>b[1]-a[1]||nm(a[0]).localeCompare(nm(b[0]),'ko'));
+  if(g.closed)vote=`<div class="vote"><div class="vt">MVP <span>투표 마감 · ${tot}표</span></div>${win.length?win.map(id=>`<span class="mvp">🏆 ${nmH(id)} · ${t[id]}표</span>`).join(' '):'<span class="cnt">투표가 없었어요</span>'}
+    ${tally.length?`<div class="tally">${tally.map(([id,c])=>`${nmH(id)} ${c}`).join(' · ')}</div>`:''}${owner?`<div class="vact"><button class="small" data-share="${esc(g.id)}">📋 단톡용 결과 복사</button></div>`:''}</div>`;
+  else if(cands.length)vote=`<div class="vote"><div class="vt">MVP 투표 <span>${tot}명 참여 · ${owner?'득표수는 총무만 보여요':'결과는 마감 후 공개'}</span></div><div class="cands">${cands.map(id=>`<button class="cand ${g.my_vote===id?'mine':''}" data-vote="${esc(g.id)}" data-who="${esc(id)}">${nmH(id)}${owner&&t[id]?` <i>${t[id]}</i>`:''}</button>`).join('')}</div>${g.my_vote?'':'<div class="cnt" style="margin-top:6px">눌러서 투표하고, 다른 사람을 누르면 바꿀 수 있어요.</div>'}</div>`;
   return `<article class="match"><div class="mtop"><div class="mdate">${esc(fmtDate(g.date))}</div><div class="score">${sum(g.goals)}골<small>출석 ${g.attend.length}명</small></div></div>
     ${sc||as?`<div class="chips">${sc}${as}</div>`:''}
     ${vid||owner?`<div class="mfoot"><span class="sp"></span>${vid}${owner?`<button class="small" data-edit="${esc(g.id)}">수정</button>`:''}</div>`:''}
@@ -431,12 +441,13 @@ function render(){
   $('season').textContent=(set.season||'2027 시즌 기록')+` · ${n}경기`+(att?` · 평균 출석 ${att}명`:'');
   $('acctBtn').textContent=(isPres(me.id)?'👑 ':'')+me.name+' 님'+(owner?' · 총무':'');
   document.querySelectorAll('.own').forEach(e=>e.hidden=!owner);
-  for(const[k,el]of[['g','Goal'],['a','Ast'],['mvp','Mvp']]){const l=leader(list,k);$('b'+el).textContent=l?l.max:'–';$('b'+el+'Who').textContent=l?l.who:'기록 없음'}
+  const UNIT={g:'골',a:'개',mvp:'회'};
+  for(const[k,el]of[['g','Goal'],['a','Ast'],['mvp','Mvp']]){const l=leader(list,k);$('b'+el).innerHTML=l?`${l.max}<small>${UNIT[k]}</small>`:'–';$('b'+el+'Who').textContent=l?l.who:'기록 없음'}
   /* 기록 */
   $('thR').hidden=!rVis();if(!rVis()&&sortKey==='r')sortKey='p';
   $('rNote').textContent=!rVis()?'축구력은 평가가 마감되면 공개돼요.':!S.settings.rating_closed?'축구력은 평가 마감 전이라 총무에게만 보여요.':'';
   document.querySelectorAll('th[data-s]').forEach(th=>th.dataset.s===sortKey?th.setAttribute('aria-sort','descending'):th.removeAttribute('aria-sort'));
-  const sorted=[...list].sort((x,y)=>y[sortKey]-x[sortKey]||y.p-x.p||y.g-x.g||x.name.localeCompare(y.name,'ko'));
+  const sorted=[...list].sort(cmpBy(sortKey));
   $('rankBody').innerHTML=sorted.length?sorted.map((s,i)=>{const r=n?Math.round(s.att/n*100):0,top=i<3&&s[sortKey]>0;
     return `<tr class="${top?'top':''} ${s.id===me.id?'me':''} ${isPres(s.id)?'pres':''}"><td class="rk">${top?`<span>${i+1}</span>`:i+1}</td><td class="nm">${esc(s.name)}${isPres(s.id)?CROWN:''}</td><td>${s.att}<span class="bar" title="출석률 ${r}%"><i style="width:${r}%"></i></span></td><td>${s.g}</td><td>${s.a}</td><td><b>${s.p}</b></td><td>${s.mvp}</td>${rVis()?`<td>${s.r?s.r.toFixed(1):'–'}</td>`:''}</tr>`}).join('')
     :`<tr><td colspan="8"><div class="empty">아직 회원이 없어요.</div></td></tr>`;
@@ -454,7 +465,8 @@ function render(){
   const gl=leader(list,'g'),al=leader(list,'a');
   $('homeBox').innerHTML=(todo.length?`<div class="hsec">할 일</div>${todo.join('')}`:'')
     +`<div class="hsec">최근 경기</div>`+(n?card(matches[0]):`<div class="empty">아직 기록된 경기가 없어요.</div>`)
-    +`<div class="hsec">시즌 요약</div><a class="hcard" href="#ranking"><span class="ic">📊</span><span class="tx"><b>${n}경기${att?` · 평균 출석 ${att}명`:''}</b><span>득점왕 ${gl?esc(gl.who)+' '+gl.max+'골':'–'} · 도움왕 ${al?esc(al.who)+' '+al.max+'개':'–'}</span></span><span class="go">기록 →</span></a>`;
+    +`<div class="hsec">시즌 요약</div><a class="board home" href="#ranking">${[['득점왕','g'],['도움왕','a'],['최다 MVP','mvp']].map(([lb,k])=>{const l=leader(list,k);return `<div class="cell"><div class="k">${lb}</div><div class="num">${l?`${l.max}<small>${UNIT[k]}</small>`:'–'}</div><div class="who">${l?esc(l.who):'기록 없음'}</div></div>`}).join('')}</a>
+      <div class="sumline"><span>${n}경기${att?` · 평균 출석 ${att}명`:''}</span><b>전체 기록 →</b></div>`;
   /* 축구력 */
   $('rLock').textContent=closed?'평가 다시 열기':'평가 마감';
   $('rInfo').innerHTML=closed?`평가가 <b>마감</b>됐어요. 이 평균으로 1년을 치러요. (참여 ${S.raters}명)${owner?'<br><span class="cnt">테스트를 마쳤다면 ‘평가 초기화’로 모든 평가를 지우고 다시 시작할 수 있어요.</span>':''}`
@@ -479,7 +491,7 @@ function render(){
     :'<div class="empty">등록된 회원이 없어요.</div>';
   /* 마이 */
   {const ms=list.find(s=>s.id===me.id)||{att:0,g:0,a:0,p:0,mvp:0};
-   const rank=k=>{if(!ms[k])return'';return '팀 '+(1+list.filter(s=>s[k]>ms[k]).length)+'위'};
+   const rank=k=>{if(!ms[k])return'';return '팀 '+(1+[...list].sort(cmpBy(k)).findIndex(s=>s.id===me.id))+'위'};
    const rate=n?Math.round(ms.att/n*100):0,ri=S.ratings?.[me.id],pres=isPres(me.id);
    $('myCard').className='mycard'+(pres?' pres':'');
    $('myCard').innerHTML=`<span class="who">${esc(me.name)}${pres?CROWN:''}${owner?' <span class="cnt">· 총무</span>':''}</span><button class="small" id="myPw">비밀번호 변경</button><button class="small danger" id="myOut">로그아웃</button>`;
@@ -506,6 +518,11 @@ document.querySelectorAll('th[data-s] button').forEach(b=>b.addEventListener('cl
 /* ---------- 투표 · 평가 ---------- */
 document.addEventListener('click',e=>{if(!e.target.closest('#matchList,#homeBox'))return;
   const ed=e.target.closest('[data-edit]');if(ed){openEditor(matches.find(g=>g.id===ed.dataset.edit));return}
+  const sh=e.target.closest('[data-share]');if(sh){const g=matches.find(x=>x.id===sh.dataset.share);if(!g)return;
+    const w=winners(g),tl=Object.entries(g.votes).filter(([id,c])=>c>0&&nm(id)).sort((a,b)=>b[1]-a[1]);
+    const sc=Object.entries(g.goals).filter(([id,c])=>c>0&&nm(id)).sort((a,b)=>b[1]-a[1]).map(([id,c])=>nm(id)+(c>1?' '+c+'골':'')).join(', ');
+    const txt=`[${S.settings?.club||'논서울FC'} ${fmtDate(g.date)} MVP 발표]\n🏆 MVP: ${w.length?w.map(id=>nm(id)+' ('+g.votes[id]+'표)').join(', '):'없음'}\n\n득표: ${tl.map(([id,c])=>nm(id)+' '+c).join(' · ')||'-'}\n총 ${g.vote_total}명 투표 · 출석 ${g.attend.length}명 · ${sum(g.goals)}골${sc?'\n⚽ 득점: '+sc:''}\n\n${site()}`;
+    copy(txt,sh);return}
   const b=e.target.closest('[data-vote]');if(!b)return;const g=matches.find(x=>x.id===b.dataset.vote);if(!g||g.my_vote===b.dataset.who)return;
   act(()=>rpc('vote_mvp',{p_token:token,p_match:g.id,p_candidate:b.dataset.who}))});
 $('rList').addEventListener('click',e=>{const row=e.target.closest('.rrow');if(!row)return;const id=row.dataset.id;
@@ -564,8 +581,8 @@ $('backupBtn').addEventListener('click',async()=>{const b=$('backupBtn');b.disab
     const set=S.settings||{},n=matches.length,list=stats(),pres=members.find(m=>isPres(m.id))?.name||'',yn=v=>v?'O':'';
     const today=new Date(),stamp=today.getFullYear()+String(today.getMonth()+1).padStart(2,'0')+String(today.getDate()).padStart(2,'0');
     const info=[['항목','값'],['동호회',set.club||'논서울FC'],['시즌',set.season||''],['백업 일시',today.toLocaleString('ko-KR')],['회원 수',members.length],['경기 수',n],['회장',pres],['축구력 평가 마감',set.rating_closed?'마감':'진행 중'],['참고','비밀번호와 개별 투표·평가 내역은 포함되지 않아요']];
-    const rank=[['순위','이름','회장','출석','출석률(%)','골','어시스트','공격포인트','MVP','축구력','평가 인원']].concat([...list].sort((x,y)=>y.p-x.p||y.g-x.g||x.name.localeCompare(y.name,'ko')).map((s,i)=>{const r=S.ratings?.[s.id];return[i+1,s.name,yn(isPres(s.id)),s.att,n?Math.round(s.att/n*100):0,s.g,s.a,s.p,s.mvp,r?Number(r.avg.toFixed(2)):'',r?r.n:'']}));
-    const games=[['날짜','출석 인원','총 골','MVP','MVP 득표','총 투표수','투표 마감','영상 링크']].concat(matches.map(g=>{const w=winners(g);return[g.date,g.attend.length,sum(g.goals),w.map(nm).join(', '),w.length?g.votes[w[0]]:'',sum(g.votes),g.closed?'마감':'진행 중',g.video||'']}));
+    const rank=[['순위','이름','회장','출석','출석률(%)','골','어시스트','공격포인트','MVP','축구력','평가 인원']].concat([...list].sort(cmpBy('p')).map((s,i)=>{const r=S.ratings?.[s.id];return[i+1,s.name,yn(isPres(s.id)),s.att,n?Math.round(s.att/n*100):0,s.g,s.a,s.p,s.mvp,r?Number(r.avg.toFixed(2)):'',r?r.n:'']}));
+    const games=[['날짜','출석 인원','총 골','MVP','MVP 득표','총 투표수','투표 마감','영상 링크']].concat(matches.map(g=>{const w=winners(g);return[g.date,g.attend.length,sum(g.goals),w.map(nm).join(', '),w.length?g.votes[w[0]]:'',g.vote_total,g.closed?'마감':'진행 중',g.video||'']}));
     const per=[['날짜','이름','출석','골','어시스트','MVP']];
     for(const g of matches){const ids=[...new Set([...g.attend,...Object.keys(g.goals),...Object.keys(g.assists)])].filter(nm).sort((a,c)=>nm(a).localeCompare(nm(c),'ko'));
       for(const id of ids)per.push([g.date,nm(id),yn(g.attend.includes(id)),g.goals[id]||0,g.assists[id]||0,yn(winners(g).includes(id))])}
