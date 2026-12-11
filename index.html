@@ -295,6 +295,11 @@ td.nm{white-space:nowrap;min-width:4.2em}
     <b>동호회 이름 · 시즌</b>
     <div style="display:flex;flex-wrap:wrap;gap:8px"><input id="clubIn" style="flex:2 1 160px" aria-label="동호회 이름"><input id="seasonIn" style="flex:1 1 120px" aria-label="시즌"><button class="small" id="saveMeta">저장</button></div>
   </div>
+  <div class="adder" id="backupBox">
+    <b>기록 백업</b>
+    <p class="cnt" style="margin:0 0 10px">회원·경기·출석·골·어시·MVP·축구력 평균을 엑셀 파일로 저장해요. 한 달에 한 번 받아 두세요. 비밀번호와 누가 누구에게 투표·평가했는지는 들어가지 않아요.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="backupBtn">엑셀로 백업 받기</button><span class="cnt" id="backupLast"></span></div>
+  </div>
   <div id="memList"></div>
 </section>
 </div></main>
@@ -441,6 +446,9 @@ function render(){
   const openVotes=matches.filter(g=>!g.closed&&g.attend.some(id=>id!==me.id&&nm(id))&&!g.my_vote).length;
   const myR=S.my_ratings||{},others=members.filter(m=>m.id!==me.id),rated=others.filter(m=>rDone(myR[m.id])).length,closed=!!set.rating_closed;
   const todo=[];
+  const lastB=(()=>{try{return Number(localStorage.getItem('nsfc_last_backup'))||0}catch{return 0}})();
+  if(owner&&matches.length&&Date.now()-lastB>30*864e5)todo.push(`<a class="hcard todo" href="#members"><span class="ic">💾</span><span class="tx"><b>기록 백업하기</b><span>${lastB?'마지막 백업 '+new Date(lastB).toLocaleDateString('ko-KR'):'아직 백업한 적이 없어요'} · 총무만 보여요</span></span><span class="go">백업 →</span></a>`);
+  if(owner){$('backupLast').textContent=lastB?'마지막 백업: '+new Date(lastB).toLocaleDateString('ko-KR')+' (이 기기)':'아직 백업한 적이 없어요'}
   if(openVotes)todo.push(`<a class="hcard todo" href="#matches"><span class="ic">🏆</span><span class="tx"><b>MVP 투표하기</b><span>아직 투표 안 한 경기 ${openVotes}개</span></span><span class="go">투표 →</span></a>`);
   if(!closed&&others.length&&rated<others.length)todo.push(`<a class="hcard todo" href="#rating"><span class="ic">⭐</span><span class="tx"><b>축구력 평가하기</b><span>${rated}/${others.length}명 평가함</span></span><span class="go">평가 →</span></a>`);
   const gl=leader(list,'g'),al=leader(list,'a');
@@ -549,6 +557,25 @@ $('fDel').addEventListener('click',async()=>{const b=$('fDel');if(!b.dataset.arm
 
 /* ---------- 회원 관리 (총무) ---------- */
 const site=()=>location.origin+location.pathname;
+/* ---------- 기록 백업 (엑셀) ---------- */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('엑셀 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));document.head.appendChild(s)})}
+$('backupBtn').addEventListener('click',async()=>{const b=$('backupBtn');b.disabled=true;b.textContent='만드는 중…';
+  try{await load();await loadXLSX();
+    const set=S.settings||{},n=matches.length,list=stats(),pres=members.find(m=>isPres(m.id))?.name||'',yn=v=>v?'O':'';
+    const today=new Date(),stamp=today.getFullYear()+String(today.getMonth()+1).padStart(2,'0')+String(today.getDate()).padStart(2,'0');
+    const info=[['항목','값'],['동호회',set.club||'논서울FC'],['시즌',set.season||''],['백업 일시',today.toLocaleString('ko-KR')],['회원 수',members.length],['경기 수',n],['회장',pres],['축구력 평가 마감',set.rating_closed?'마감':'진행 중'],['참고','비밀번호와 개별 투표·평가 내역은 포함되지 않아요']];
+    const rank=[['순위','이름','회장','출석','출석률(%)','골','어시스트','공격포인트','MVP','축구력','평가 인원']].concat([...list].sort((x,y)=>y.p-x.p||y.g-x.g||x.name.localeCompare(y.name,'ko')).map((s,i)=>{const r=S.ratings?.[s.id];return[i+1,s.name,yn(isPres(s.id)),s.att,n?Math.round(s.att/n*100):0,s.g,s.a,s.p,s.mvp,r?Number(r.avg.toFixed(2)):'',r?r.n:'']}));
+    const games=[['날짜','출석 인원','총 골','MVP','MVP 득표','총 투표수','투표 마감','영상 링크']].concat(matches.map(g=>{const w=winners(g);return[g.date,g.attend.length,sum(g.goals),w.map(nm).join(', '),w.length?g.votes[w[0]]:'',sum(g.votes),g.closed?'마감':'진행 중',g.video||'']}));
+    const per=[['날짜','이름','출석','골','어시스트','MVP']];
+    for(const g of matches){const ids=[...new Set([...g.attend,...Object.keys(g.goals),...Object.keys(g.assists)])].filter(nm).sort((a,c)=>nm(a).localeCompare(nm(c),'ko'));
+      for(const id of ids)per.push([g.date,nm(id),yn(g.attend.includes(id)),g.goals[id]||0,g.assists[id]||0,yn(winners(g).includes(id))])}
+    const mem=[['이름','총무','회장']].concat(byName().map(m=>[m.name,yn(m.is_admin),yn(isPres(m.id))]));
+    const wb=XLSX.utils.book_new(),add=(rows,name,cols)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name)};
+    add(info,'정보',[18,40]);add(rank,'시즌 순위',[6,10,6,6,9,6,8,10,6,8,9]);add(games,'경기',[12,9,7,16,9,9,9,30]);add(per,'경기별 개인 기록',[12,10,6,6,8,6]);add(mem,'회원',[10,6,6]);
+    XLSX.writeFile(wb,`${set.club||'논서울FC'}_기록백업_${stamp}.xlsx`);
+    try{localStorage.setItem('nsfc_last_backup',String(Date.now()))}catch{}
+    render();setStatus('백업 파일을 저장했어요.')}
+  catch(e){setStatus(msg(e))}finally{b.disabled=false;b.textContent='엑셀로 백업 받기'}});
 const invite=(n,p)=>`[${S?.settings?.club||'논서울FC'} 기록 사이트]\n주소: ${site()}\n이름: ${n}\n비밀번호: ${p}\n로그인 후 '내 계정'에서 비밀번호를 바꿀 수 있어요.`;
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent='복사됨';setTimeout(()=>btn.textContent=o,1500)}catch{btn.textContent='복사 실패'}}
 let made=[];
