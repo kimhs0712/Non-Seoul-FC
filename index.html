@@ -104,7 +104,8 @@ tr.pres td{background:light-dark(#fff6d6,#2b2410)}tr.pres td.nm{font-weight:800}
 #appHero.photo .tblock{order:1;flex:1 1 auto}
 @media(max-width:600px){#appHero.photo .acct{display:none}}
 @media(max-width:430px){td.nm .crown{font-size:0;gap:0;padding:2px 5px;margin-left:4px}td.nm .crown svg{width:12px;height:12px}}
-@media(max-width:380px){table{font-size:12px}th{font-size:11px}td.nm{min-width:3.2em}td .bar{display:none}}
+th .sh{display:none}
+@media(max-width:380px){th .lg{display:none}th .sh{display:inline}table{font-size:12px}th{font-size:11px}td.nm{min-width:3.2em}td .bar{display:none}}
 #appHero.photo svg.lines{display:none}
 #appHero.photo .club,#appHero.photo .sub{text-shadow:0 2px 12px rgba(0,0,0,.55)}
 @media(max-width:600px){.hero .club{padding-right:0;margin-top:44px}}
@@ -179,7 +180,7 @@ td.nm{white-space:nowrap;min-width:4.2em}
   </div>
   <div class="seg" id="rkMode" style="margin-bottom:10px"><button data-m="rec" class="on">개인 기록</button><button data-m="wdl">승무패</button></div>
   <div class="scroll" id="recWrap"><table>
-    <thead><tr><th class="rk">#</th><th class="nm">이름</th><th data-s="att"><button>출석</button></th><th data-s="g"><button>골</button></th><th data-s="a"><button>어시</button></th><th data-s="p"><button>공격P</button></th><th data-s="mvp"><button>MVP</button></th><th data-s="r" id="thR"><button>축구력</button></th></tr></thead>
+    <thead><tr><th class="rk">#</th><th class="nm">이름</th><th data-s="att"><button><span class="lg">출석</span><span class="sh">출</span></button></th><th data-s="g"><button>골</button></th><th data-s="a"><button>어시</button></th><th data-s="p"><button><span class="lg">공격P</span><span class="sh">P</span></button></th><th data-s="mvp"><button>MVP</button></th><th data-s="r" id="thR"><button><span class="lg">축구력</span><span class="sh">축구</span></button></th></tr></thead>
     <tbody id="rankBody"></tbody>
   </table></div>
   <div class="scroll" id="wdlWrap" hidden><table>
@@ -196,6 +197,7 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .score{font-family:"Black Han Sans",sans-serif;font-size:26px;white-space:nowrap;text-align:right}
 .score small{display:block;font:600 13px "Noto Sans KR",sans-serif;color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip.more{border:0;cursor:pointer;font:inherit;font-size:14px;color:var(--acc);font-weight:700}
 .chip{font-size:14px;background:var(--chip);border-radius:20px;padding:3px 10px}
 .mfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mfoot .sp{flex:1}
 .yt{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;background:#e62117;color:#fff;font-weight:800;text-decoration:none}
@@ -266,7 +268,7 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center}
 .tile .k{font-size:13px;color:var(--mut)}
-.tile .num{font-size:32px;margin:4px 0 2px}
+.tile .num{font-size:32px;margin:4px 0 2px;white-space:nowrap}.tile .num.sm{font-size:clamp(20px,6vw,28px);margin:8px 0 4px}.tile .num.xs{font-size:clamp(17px,4.8vw,24px);margin:10px 0 6px;letter-spacing:-.02em}
 .tile .rk2{font-size:12px;color:var(--coral);font-weight:800;min-height:18px}
 .tile.lock .num{font-size:22px;color:var(--mut);margin:10px 0 6px}
 .mrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -476,7 +478,7 @@ const CROWN='<span class="crown" title="회장"><svg viewBox="0 0 24 24" aria-hi
 const isPres=id=>!!id&&id===S?.settings?.president_id;
 const nmH=id=>esc(nm(id))+(isPres(id)?CROWN:'');
 const rVis=()=>!!S?.ratings_visible;
-let loadSeq=0;const cardSel={};
+let loadSeq=0;const cardSel={},chipMore={};let dayLimit=6;
 async function load(){
   const my=++loadSeq,st=await rpc('get_state',{p_token:token});if(my!==loadSeq)return; /* 더 늦게 시작한 새로고침이 있으면 이 결과는 버려요 */
   S=st;me=S.me;owner=!!me.is_admin;members=S.members;
@@ -521,7 +523,9 @@ const byName=()=>[...members].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
 
 function card(g){
   const chips=(k,ic)=>Object.entries(g[k]).filter(([id,c])=>c>0&&nm(id)).sort((a,b)=>b[1]-a[1]).map(([id,c])=>`<span class="chip">${ic} ${nmH(id)}${c>1?' ×'+c:''}</span>`).join('');
-  const sc=chips('goals','⚽'),as=chips('assists','👟');
+  let sc=chips('goals','⚽'),as=chips('assists','👟');
+  {const all=(sc+as).match(/<span class="chip">[\s\S]*?<\/span>(?=<span class="chip">|$)/g)||[];const LIM=10;
+   if(all.length>LIM&&!chipMore[g.id]){sc=all.slice(0,LIM).join('')+`<button class="chip more" data-more-chips="${esc(g.id)}">+${all.length-LIM}개 더 보기</button>`;as=''}}
   const vid=/^https:\/\//.test(g.video||'')?`<a class="yt" href="${esc(g.video)}" target="_blank" rel="noopener">▶ 경기 영상</a>`:'';
   const t=g.votes,total=sum(t),win=winners(g);
   const cands=g.attend.filter(id=>nm(id)&&id!==me.id).sort((a,b)=>nm(a).localeCompare(nm(b),'ko'));
@@ -569,7 +573,7 @@ function render(){
     return `<tr class="${top?'top':''} ${s.id===me.id?'me':''} ${isPres(s.id)?'pres':''}"><td class="rk">${top?`<span>${i+1}</span>`:i+1}</td><td class="nm">${esc(s.name)}${isPres(s.id)?CROWN:''}</td><td>${s.att}<span class="bar" title="출석률 ${r}%"><i style="width:${r}%"></i></span></td><td>${s.g}</td><td>${s.a}</td><td><b>${s.p}</b></td><td>${s.mvp}</td>${rVis()?`<td>${s.r?s.r.toFixed(1):'–'}</td>`:''}</tr>`}).join('')
     :`<tr><td colspan="8"><div class="empty">아직 회원이 없어요.</div></td></tr>`;
   /* 경기 */
-  $('matchList').innerHTML=matches.length?matches.map(card).join(''):`<div class="empty">아직 기록된 경기가 없어요.${owner?' “+ 경기 추가”로 첫 경기를 기록해 보세요.':''}</div>`;
+  $('matchList').innerHTML=matches.length?matches.slice(0,dayLimit).map(card).join('')+(matches.length>dayLimit?`<button class="btn ghost" style="width:100%" data-more-days>이전 기록 더 보기 (남은 ${matches.length-dayLimit}일)</button>`:''):`<div class="empty">아직 기록된 경기가 없어요.${owner?' “+ 경기 추가”로 첫 경기를 기록해 보세요.':''}</div>`;
   /* 홈 */
   const openVotes=matches.filter(g=>!g.closed&&g.attend.some(id=>id!==me.id&&nm(id))&&!g.my_vote).length;
   const myR=S.my_ratings||{},others=members.filter(m=>m.id!==me.id),rated=others.filter(m=>rDone(myR[m.id])).length,closed=!!set.rating_closed;
@@ -614,7 +618,7 @@ function render(){
    const rate=n?Math.round(ms.att/n*100):0,ri=S.ratings?.[me.id],pres=isPres(me.id);
    $('myCard').className='mycard'+(pres?' pres':'');
    $('myCard').innerHTML=`<span class="who">${esc(me.name)}${pres?CROWN:''}${owner?' <span class="cnt">· 총무</span>':''}</span><button class="small" id="myPw">비밀번호 변경</button><button class="small danger" id="myOut">로그아웃</button>`;
-   const tile=(k,v,sub)=>`<div class="tile"><div class="k">${k}</div><div class="num">${v}</div><div class="rk2">${sub||''}</div></div>`;
+   const tile=(k,v,sub)=>`<div class="tile"><div class="k">${k}</div><div class="num ${String(v).length>6?'xs':String(v).length>4?'sm':''}">${v}</div><div class="rk2">${sub||''}</div></div>`;
    $('myTiles').innerHTML=tile('출석',ms.att,n?`출석률 ${rate}%`:'')+tile('골',ms.g,rank('g'))+tile('어시스트',ms.a,rank('a'))+tile('공격포인트',ms.p,rank('p'))+tile('MVP',ms.mvp,rank('mvp'))+tile('승무패',ms.gp?`${ms.w}-${ms.d}-${ms.l}`:'–',ms.gp?`${ms.gp}경기 · 승률 ${ms.wr}%`:'아직 경기 기록 없음')
      +(rVis()?tile('축구력',ri?ri.avg.toFixed(1):'–',ri?`${ri.n}명 평가`:'평가 없음'):`<div class="tile lock"><div class="k">축구력</div><div class="num">🔒</div><div class="rk2" style="color:var(--mut)">평가 마감 후 공개</div></div>`);
    const bd=S.my_breakdown;
@@ -648,6 +652,8 @@ document.querySelectorAll('th[data-w] button').forEach(b=>b.addEventListener('cl
 
 /* ---------- 투표 · 평가 ---------- */
 document.addEventListener('click',e=>{if(!e.target.closest('#matchList,#homeBox'))return;
+  const mc=e.target.closest('[data-more-chips]');if(mc){chipMore[mc.dataset.moreChips]=1;render();return}
+  const mm=e.target.closest('[data-more-days]');if(mm){dayLimit+=10;render();return}
   const cgb=e.target.closest('[data-cg]');if(cgb){const [mid,gid]=cgb.dataset.cg.split('|');cardSel[mid]=gid||undefined;render();return}
   const lb=e.target.closest('[data-live]');if(lb){openLive(lb.dataset.live);return}
   if(e.target.closest('[data-today]')){openToday();return}
