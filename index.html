@@ -40,6 +40,9 @@ label.f{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:12p
 .hero .wrap{position:relative}
 .club{font-size:clamp(34px,6vw,52px);margin:0 0 4px}
 .sub{margin:0;opacity:.85}
+.crown{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 8px 1px 6px;border-radius:12px;background:linear-gradient(135deg,#fbe58a,#e0b12a 55%,#b8860b);color:#3a2700;font-size:12px;font-weight:800;line-height:1.5;vertical-align:middle;white-space:nowrap;box-shadow:0 0 0 1px rgba(184,134,11,.55),0 2px 8px rgba(224,177,42,.45)}
+.crown svg{width:13px;height:13px;flex:none}
+tr.pres td{background:light-dark(#fff6d6,#2b2410)}tr.pres td.nm{font-weight:800}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -100,14 +103,14 @@ label.f{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:12p
 <style>
 .tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs .wrap{display:flex;gap:4px;padding:0 max(5vw,16px)}
-.tabs a{flex:1;max-width:140px;text-align:center;padding:14px 2px;font-size:15px;color:var(--mut);text-decoration:none;font-weight:800;border-bottom:3px solid transparent}
+.tabs a{flex:1;max-width:140px;text-align:center;padding:14px 0;font-size:15px;white-space:nowrap;color:var(--mut);text-decoration:none;font-weight:800;border-bottom:3px solid transparent}
 .tabs a[aria-current=page]{color:var(--ink);border-color:var(--coral)}
 .status{font-size:14px;color:var(--mut);margin:0 0 12px}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 .head h2{font-size:30px;margin:0}
 </style>
 <nav class="tabs"><div class="wrap">
-  <a href="#home" data-v="home">홈</a><a href="#ranking" data-v="ranking">기록</a><a href="#matches" data-v="matches">경기</a><a href="#rating" data-v="rating">축구력</a><a href="#members" data-v="members" class="own" hidden>회원</a>
+  <a href="#home" data-v="home">홈</a><a href="#ranking" data-v="ranking">기록</a><a href="#matches" data-v="matches">경기</a><a href="#rating" data-v="rating">축구력</a><a href="#my" data-v="my">마이</a><a href="#members" data-v="members" class="own" hidden>회원</a>
 </div></nav>
 
 <main class="band"><div class="wrap">
@@ -153,9 +156,10 @@ td.nm{white-space:nowrap;min-width:4.2em}
     <div class="cell"><div class="k">최다 MVP</div><div class="num" id="bMvp">–</div><div class="who" id="bMvpWho">기록 없음</div></div>
   </div>
   <div class="scroll"><table>
-    <thead><tr><th class="rk">#</th><th class="nm">이름</th><th data-s="att"><button>출석</button></th><th data-s="g"><button>골</button></th><th data-s="a"><button>어시</button></th><th data-s="p"><button>공격P</button></th><th data-s="mvp"><button>MVP</button></th><th data-s="r"><button>축구력</button></th></tr></thead>
+    <thead><tr><th class="rk">#</th><th class="nm">이름</th><th data-s="att"><button>출석</button></th><th data-s="g"><button>골</button></th><th data-s="a"><button>어시</button></th><th data-s="p"><button>공격P</button></th><th data-s="mvp"><button>MVP</button></th><th data-s="r" id="thR"><button>축구력</button></th></tr></thead>
     <tbody id="rankBody"></tbody>
   </table></div>
+  <p class="cnt" id="rNote"></p>
 </section>
 
 <style>
@@ -190,6 +194,16 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .rrow .rn{font-weight:700}
 .ravg{text-align:right;white-space:nowrap;font-size:14px;color:var(--mut)}
 .ravg b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;color:var(--ink)}
+.prog2{background:var(--card);border:2px solid var(--court);border-radius:14px;padding:0 16px;margin-bottom:14px}
+.prog2 summary{min-height:52px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:800;list-style:none}
+.prog2 summary::-webkit-details-marker{display:none}
+.prog2 summary .cnt{font-weight:400;flex:1}.prog2 summary .tw{color:var(--mut)}
+.prog2[open] summary .tw{transform:rotate(45deg)}
+.pg{display:grid;grid-template-columns:minmax(0,1fr) 90px 3.6em;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.pg .nm2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg .bdbar i{background:var(--court)}.pg.ok .bdbar i{background:#1f9d55}
+.pg .c{text-align:right;font-weight:800;white-space:nowrap}.pg.zero .c{color:var(--coral)}
+.pgact{display:flex;gap:8px;padding:10px 0 14px;border-top:1px solid var(--line)}
 .rrow{grid-template-columns:minmax(0,1fr);padding:0}
 .rhead{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer}
 .rhead .rn{flex:1}.rhead .tw{color:var(--mut);font-size:18px;width:18px;text-align:center}
@@ -209,9 +223,33 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .bd .cat{grid-template-columns:3.6em minmax(0,1fr) auto}
 </style>
 <section id="v-rating" hidden>
-  <div class="head"><h2>축구력 평가</h2><button class="small own" id="rLock" hidden>평가 마감</button></div>
+  <div class="head"><h2>축구력 평가</h2><div class="own" style="display:flex;gap:6px" hidden><button class="small" id="rLock">평가 마감</button><button class="small danger" id="rReset">평가 초기화</button></div></div>
   <div class="rinfo" id="rInfo"></div>
+  <details class="prog2 own" id="rProg" hidden></details>
   <div id="rList"></div>
+</section>
+
+<style>
+.mycard{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.mycard .who{flex:1 1 180px;font-size:22px;font-weight:800}
+.mycard.pres{border:2px solid #e0b12a;background:light-dark(#fffaf0,#221d0e)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center}
+.tile .k{font-size:13px;color:var(--mut)}
+.tile .num{font-size:32px;margin:4px 0 2px}
+.tile .rk2{font-size:12px;color:var(--coral);font-weight:800;min-height:18px}
+.tile.lock .num{font-size:22px;color:var(--mut);margin:10px 0 6px}
+.mrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.mrow .d{font-weight:800;white-space:nowrap}.mrow .s{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.mrow .v{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.mrow.no .d{color:var(--mut);font-weight:600}
+</style>
+<section id="v-my" hidden>
+  <div class="mycard" id="myCard"></div>
+  <div class="tiles" id="myTiles"></div>
+  <div id="myBd"></div>
+  <div class="hsec">내 경기 기록</div>
+  <div id="myGames"></div>
 </section>
 
 <style>
@@ -316,21 +354,22 @@ let openR=null,rDraft={};
 let S=null,me=null,owner=false,members=[],matches=[],sortKey='p',edit=null,draft=null,busy=false;
 const nm=id=>members.find(m=>m.id===id)?.name;
 const rAvg=id=>S?.ratings?.[id]?.avg;
-function winners(g){const t=g.votes||{},max=Math.max(0,...Object.values(t));if(!max)return[];
-  let top=Object.keys(t).filter(id=>t[id]===max&&nm(id));
-  if(top.length>1){const rs=top.map(rAvg);if(rs.every(r=>r!=null)){const lo=Math.min(...rs);top=top.filter(id=>rAvg(id)===lo)}}
-  return top}
+const winners=g=>(g.winners||[]).filter(nm);
+const CROWN='<span class="crown" title="회장"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 7.5l5 4.2L12 4l4.5 7.7 5-4.2L19.2 19H4.8z"/></svg>회장</span>';
+const isPres=id=>!!id&&id===S?.settings?.president_id;
+const nmH=id=>esc(nm(id))+(isPres(id)?CROWN:'');
+const rVis=()=>!!S?.ratings_visible;
 async function load(){
   S=await rpc('get_state',{p_token:token});me=S.me;owner=!!me.is_admin;members=S.members;
   matches=S.matches.map(g=>{const goals={},assists={};for(const p of g.players){if(p.goals)goals[p.member_id]=p.goals;if(p.assists)assists[p.member_id]=p.assists}
-    return{id:g.id,date:g.date,video:g.video,closed:g.closed,votes:g.votes||{},my_vote:g.my_vote,attend:g.players.filter(p=>p.attended).map(p=>p.member_id),goals,assists}});
+    return{id:g.id,date:g.date,video:g.video,closed:g.closed,votes:g.votes||{},winners:g.winners||[],my_vote:g.my_vote,attend:g.players.filter(p=>p.attended).map(p=>p.member_id),goals,assists}});
   $('gate').hidden=true;$('app').hidden=false;route();if(!draft)render();}
 const refresh=()=>{if(token&&!draft&&!busy&&!document.hidden)load().catch(()=>{})};
 setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh);
 
 /* ---------- 화면 전환 ---------- */
-function route(){const ok=['home','ranking','matches','rating',...(owner?['members']:[])];const v=(location.hash||'#home').slice(1);const cur=ok.includes(v)?v:'home';
-  for(const s of['home','ranking','matches','rating','members'])$('v-'+s).hidden=s!==cur;
+function route(){const ok=['home','ranking','matches','rating','my',...(owner?['members']:[])];const v=(location.hash||'#home').slice(1);const cur=ok.includes(v)?v:'home';
+  for(const s of['home','ranking','matches','rating','my','members'])$('v-'+s).hidden=s!==cur;
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
 addEventListener('hashchange',route);
 
@@ -344,14 +383,14 @@ function leader(list,k){const max=Math.max(0,...list.map(s=>s[k]));if(!max)retur
 const byName=()=>[...members].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
 
 function card(g){
-  const chips=(k,ic)=>Object.entries(g[k]).filter(([id,c])=>c>0&&nm(id)).sort((a,b)=>b[1]-a[1]).map(([id,c])=>`<span class="chip">${ic} ${esc(nm(id))}${c>1?' ×'+c:''}</span>`).join('');
+  const chips=(k,ic)=>Object.entries(g[k]).filter(([id,c])=>c>0&&nm(id)).sort((a,b)=>b[1]-a[1]).map(([id,c])=>`<span class="chip">${ic} ${nmH(id)}${c>1?' ×'+c:''}</span>`).join('');
   const sc=chips('goals','⚽'),as=chips('assists','👟');
   const vid=/^https:\/\//.test(g.video||'')?`<a class="yt" href="${esc(g.video)}" target="_blank" rel="noopener">▶ 경기 영상</a>`:'';
   const t=g.votes,total=sum(t),win=winners(g);
   const cands=g.attend.filter(id=>nm(id)&&id!==me.id).sort((a,b)=>nm(a).localeCompare(nm(b),'ko'));
   let vote='';
-  if(g.closed)vote=`<div class="vote"><div class="vt">MVP <span>투표 마감 · ${total}표</span></div>${win.length?win.map(id=>`<span class="mvp">🏆 ${esc(nm(id))} · ${t[id]}표</span>`).join(' '):'<span class="cnt">투표가 없었어요</span>'}</div>`;
-  else if(cands.length)vote=`<div class="vote"><div class="vt">MVP 투표 <span>${total}표 · 눌러서 투표, 다시 눌러 바꾸기</span></div><div class="cands">${cands.map(id=>`<button class="cand ${g.my_vote===id?'mine':''}" data-vote="${esc(g.id)}" data-who="${esc(id)}">${win.includes(id)?'🏆 ':''}${esc(nm(id))}${t[id]?` <i>${t[id]}</i>`:''}</button>`).join('')}</div></div>`;
+  if(g.closed)vote=`<div class="vote"><div class="vt">MVP <span>투표 마감 · ${total}표</span></div>${win.length?win.map(id=>`<span class="mvp">🏆 ${nmH(id)} · ${t[id]}표</span>`).join(' '):'<span class="cnt">투표가 없었어요</span>'}</div>`;
+  else if(cands.length)vote=`<div class="vote"><div class="vt">MVP 투표 <span>${total}표 · 눌러서 투표, 다시 눌러 바꾸기</span></div><div class="cands">${cands.map(id=>`<button class="cand ${g.my_vote===id?'mine':''}" data-vote="${esc(g.id)}" data-who="${esc(id)}">${win.includes(id)?'🏆 ':''}${nmH(id)}${t[id]?` <i>${t[id]}</i>`:''}</button>`).join('')}</div></div>`;
   return `<article class="match"><div class="mtop"><div class="mdate">${esc(fmtDate(g.date))}</div><div class="score">${sum(g.goals)}골<small>출석 ${g.attend.length}명</small></div></div>
     ${sc||as?`<div class="chips">${sc}${as}</div>`:''}
     ${vid||owner?`<div class="mfoot"><span class="sp"></span>${vid}${owner?`<button class="small" data-edit="${esc(g.id)}">수정</button>`:''}</div>`:''}
@@ -363,14 +402,16 @@ function render(){
   $('clubName').textContent=set.club||'논서울FC';document.title=(set.club||'논서울FC')+' 기록';
   const att=n?(matches.reduce((t,g)=>t+g.attend.length,0)/n).toFixed(1):null;
   $('season').textContent=(set.season||'2027 시즌 기록')+` · ${n}경기`+(att?` · 평균 출석 ${att}명`:'');
-  $('acctBtn').textContent=me.name+' 님'+(owner?' · 총무':'');
+  $('acctBtn').textContent=(isPres(me.id)?'👑 ':'')+me.name+' 님'+(owner?' · 총무':'');
   document.querySelectorAll('.own').forEach(e=>e.hidden=!owner);
   for(const[k,el]of[['g','Goal'],['a','Ast'],['mvp','Mvp']]){const l=leader(list,k);$('b'+el).textContent=l?l.max:'–';$('b'+el+'Who').textContent=l?l.who:'기록 없음'}
   /* 기록 */
+  $('thR').hidden=!rVis();if(!rVis()&&sortKey==='r')sortKey='p';
+  $('rNote').textContent=!rVis()?'축구력은 평가가 마감되면 공개돼요.':!S.settings.rating_closed?'축구력은 평가 마감 전이라 총무에게만 보여요.':'';
   document.querySelectorAll('th[data-s]').forEach(th=>th.dataset.s===sortKey?th.setAttribute('aria-sort','descending'):th.removeAttribute('aria-sort'));
   const sorted=[...list].sort((x,y)=>y[sortKey]-x[sortKey]||y.p-x.p||y.g-x.g||x.name.localeCompare(y.name,'ko'));
   $('rankBody').innerHTML=sorted.length?sorted.map((s,i)=>{const r=n?Math.round(s.att/n*100):0,top=i<3&&s[sortKey]>0;
-    return `<tr class="${top?'top':''} ${s.id===me.id?'me':''}"><td class="rk">${top?`<span>${i+1}</span>`:i+1}</td><td class="nm">${esc(s.name)}</td><td>${s.att}<span class="bar" title="출석률 ${r}%"><i style="width:${r}%"></i></span></td><td>${s.g}</td><td>${s.a}</td><td><b>${s.p}</b></td><td>${s.mvp}</td><td>${s.r?s.r.toFixed(1):'–'}</td></tr>`}).join('')
+    return `<tr class="${top?'top':''} ${s.id===me.id?'me':''} ${isPres(s.id)?'pres':''}"><td class="rk">${top?`<span>${i+1}</span>`:i+1}</td><td class="nm">${esc(s.name)}${isPres(s.id)?CROWN:''}</td><td>${s.att}<span class="bar" title="출석률 ${r}%"><i style="width:${r}%"></i></span></td><td>${s.g}</td><td>${s.a}</td><td><b>${s.p}</b></td><td>${s.mvp}</td>${rVis()?`<td>${s.r?s.r.toFixed(1):'–'}</td>`:''}</tr>`}).join('')
     :`<tr><td colspan="8"><div class="empty">아직 회원이 없어요.</div></td></tr>`;
   /* 경기 */
   $('matchList').innerHTML=matches.length?matches.map(card).join(''):`<div class="empty">아직 기록된 경기가 없어요.${owner?' “+ 경기 추가”로 첫 경기를 기록해 보세요.':''}</div>`;
@@ -386,22 +427,45 @@ function render(){
     +`<div class="hsec">시즌 요약</div><a class="hcard" href="#ranking"><span class="ic">📊</span><span class="tx"><b>${n}경기${att?` · 평균 출석 ${att}명`:''}</b><span>득점왕 ${gl?esc(gl.who)+' '+gl.max+'골':'–'} · 도움왕 ${al?esc(al.who)+' '+al.max+'개':'–'}</span></span><span class="go">기록 →</span></a>`;
   /* 축구력 */
   $('rLock').textContent=closed?'평가 다시 열기':'평가 마감';
-  $('rInfo').innerHTML=closed?`평가가 <b>마감</b>됐어요. 이 평균으로 1년을 치러요. (참여 ${S.raters}명)`
-    :`회원마다 <b>슛 · 패스 · 터치 · 수비 · 센스 · 활동량</b>을 1~5점으로 평가해 주세요. 여섯 항목 평균이 축구력이 되고, 다른 회원에게는 <b>최종 평균만</b> 보여요. 그리고 MVP 공동 1등이 나오면 <b>축구력이 낮은 사람</b>이 MVP가 돼요.<br><span class="cnt">내 평가 ${rated}/${others.length}명 · 지금까지 ${S.raters}명 참여 · 누가 몇 점 줬는지는 아무도 볼 수 없어요</span><div class="prog"><i style="width:${others.length?rated/others.length*100:0}%"></i></div>`;
+  $('rInfo').innerHTML=closed?`평가가 <b>마감</b>됐어요. 이 평균으로 1년을 치러요. (참여 ${S.raters}명)${owner?'<br><span class="cnt">테스트를 마쳤다면 ‘평가 초기화’로 모든 평가를 지우고 다시 시작할 수 있어요.</span>':''}`
+    :`회원마다 <b>슛 · 패스 · 터치 · 수비 · 센스 · 활동량</b>을 1~5점으로 평가해 주세요. 여섯 항목 평균이 축구력이 되고, 다른 회원에게는 <b>최종 평균만</b> 보여요. 그리고 MVP 공동 1등이 나오면 <b>축구력이 낮은 사람</b>이 MVP가 돼요.<br><b>결과는 평가 마감 후에 공개돼요.</b>${owner?' (총무는 확인용으로 미리 볼 수 있어요)':''}<br><span class="cnt">내 평가 ${rated}/${others.length}명 · 지금까지 ${S.raters}명 참여 · 누가 몇 점 줬는지는 아무도 볼 수 없어요</span><div class="prog"><i style="width:${others.length?rated/others.length*100:0}%"></i></div>`;
+  /* 총무: 평가 진행 현황 */
+  if(owner&&S.rating_progress){const pr=S.rating_progress,tot=Math.max(0,members.length-1);
+    const rows=members.map(m=>({id:m.id,name:m.name,c:Math.min(pr[m.id]||0,tot)})).sort((x,y)=>x.c-y.c||x.name.localeCompare(y.name,'ko'));
+    const done=rows.filter(r=>tot&&r.c>=tot).length,wasOpen=$('rProg').open;
+    $('rProg').innerHTML=`<summary>평가 진행 현황 <span class="cnt">완료 ${done}/${rows.length}명 · 총무만 보여요</span><span class="tw">＋</span></summary>`
+      +rows.map(r=>`<div class="pg ${r.c>=tot&&tot?'ok':''} ${r.c?'':'zero'}"><span class="nm2">${esc(r.name)}${isPres(r.id)?CROWN:''}</span><div class="bdbar"><i style="width:${tot?r.c/tot*100:0}%"></i></div><span class="c">${r.c>=tot&&tot?'✓ 완료':r.c+'/'+tot}</span></div>`).join('')
+      +`<div class="pgact"><button class="small" id="pgCopy">미완료 명단 복사</button><span class="cnt" style="align-self:center">카톡에 붙여넣어 독려하세요</span></div>`;
+    $('rProg').open=wasOpen;}
   const bd=S.my_breakdown||{};
   $('rList').innerHTML=members.length?byName().map(m=>{const r=S.ratings?.[m.id],self=m.id===me.id,open=openR===m.id,mine=myR[m.id],ok=rDone(mine);
     const avg=`<span class="ravg">${r?`<b>${r.avg.toFixed(1)}</b> · ${r.n}명`:''}</span>`;
     let body='';
-    if(open&&self)body=`<div class="bd">${bd.n?CATS.map(([k,l])=>`<div class="cat"><span>${l}</span><div class="bdbar"><i style="width:${(bd[k]||0)/5*100}%"></i></div><span class="bdv">${(bd[k]||0).toFixed(1)}</span></div>`).join('')+`<div style="margin-top:6px">내 세부 점수는 나만 볼 수 있어요. (${bd.n}명 평가)</div>`:'아직 받은 평가가 없어요. 세부 점수는 나만 볼 수 있어요.'}</div>`;
+    if(open&&self)body=`<div class="bd">${bd.n?CATS.map(([k,l])=>`<div class="cat"><span>${l}</span><div class="bdbar"><i style="width:${(bd[k]||0)/5*100}%"></i></div><span class="bdv">${(bd[k]||0).toFixed(1)}</span></div>`).join('')+`<div style="margin-top:6px">내 세부 점수는 나만 볼 수 있어요. (${bd.n}명 평가)</div>`:(rVis()?'아직 받은 평가가 없어요. 세부 점수는 나만 볼 수 있어요.':'평가가 마감되면 내 세부 점수를 볼 수 있어요.')}</div>`;
     else if(open&&!closed){const d=rDraft[m.id]||{},filled=CATS.filter(([k])=>d[k]).length,av=filled===CATS.length?(CATS.reduce((t,[k])=>t+d[k],0)/CATS.length).toFixed(1):null;
       body=`<div class="cats">${CATS.map(([k,l])=>`<div class="cat"><span>${l}</span><div class="stars">${[1,2,3,4,5].map(v=>`<button class="${d[k]===v?'on':''}" data-c="${k}" data-v="${v}" aria-label="${esc(m.name)} ${l} ${v}점">${v}</button>`).join('')}</div></div>`).join('')}
         <div class="rsave"><span class="cnt">${av?`내가 준 평균 <b style="color:var(--ink)">${av}</b>`:`${filled}/${CATS.length} 항목 선택`}</span><button class="btn" data-rsave ${filled===CATS.length?'':'disabled'}>${ok?'수정 저장':'저장'}</button></div></div>`}
-    return `<div class="rrow" data-id="${esc(m.id)}"><button class="rhead" data-open aria-expanded="${open}"><span class="rn">${esc(m.name)}${self?' (나)':''}</span>${self||closed?'':`<span class="done ${ok?'':'no'}">${ok?'✓ 평가함':'내 평가 전'}</span>`}${avg}<span class="tw">${(self||!closed)?(open?'−':'+'):''}</span></button>${body}</div>`}).join('')
+    return `<div class="rrow" data-id="${esc(m.id)}"><button class="rhead" data-open aria-expanded="${open}"><span class="rn">${esc(m.name)}${isPres(m.id)?CROWN:''}${self?' (나)':''}</span>${self||closed?'':`<span class="done ${ok?'':'no'}">${ok?'✓ 평가함':'내 평가 전'}</span>`}${avg}<span class="tw">${(self||!closed)?(open?'−':'+'):''}</span></button>${body}</div>`}).join('')
     :'<div class="empty">등록된 회원이 없어요.</div>';
+  /* 마이 */
+  {const ms=list.find(s=>s.id===me.id)||{att:0,g:0,a:0,p:0,mvp:0};
+   const rank=k=>{if(!ms[k])return'';return '팀 '+(1+list.filter(s=>s[k]>ms[k]).length)+'위'};
+   const rate=n?Math.round(ms.att/n*100):0,ri=S.ratings?.[me.id],pres=isPres(me.id);
+   $('myCard').className='mycard'+(pres?' pres':'');
+   $('myCard').innerHTML=`<span class="who">${esc(me.name)}${pres?CROWN:''}${owner?' <span class="cnt">· 총무</span>':''}</span><button class="small" id="myPw">비밀번호 변경</button><button class="small danger" id="myOut">로그아웃</button>`;
+   const tile=(k,v,sub)=>`<div class="tile"><div class="k">${k}</div><div class="num">${v}</div><div class="rk2">${sub||''}</div></div>`;
+   $('myTiles').innerHTML=tile('출석',ms.att,n?`출석률 ${rate}%`:'')+tile('골',ms.g,rank('g'))+tile('어시스트',ms.a,rank('a'))+tile('공격포인트',ms.p,rank('p'))+tile('MVP',ms.mvp,rank('mvp'))
+     +(rVis()?tile('축구력',ri?ri.avg.toFixed(1):'–',ri?`${ri.n}명 평가`:'평가 없음'):`<div class="tile lock"><div class="k">축구력</div><div class="num">🔒</div><div class="rk2" style="color:var(--mut)">평가 마감 후 공개</div></div>`);
+   const bd=S.my_breakdown;
+   $('myBd').innerHTML=rVis()&&bd?.n?`<div class="hsec">내 축구력 세부 점수 <span class="cnt">(나만 볼 수 있어요)</span></div><div class="bd">${CATS.map(([k,l])=>`<div class="cat"><span>${l}</span><div class="bdbar"><i style="width:${(bd[k]||0)/5*100}%"></i></div><span class="bdv">${(bd[k]||0).toFixed(1)}</span></div>`).join('')}</div>`:'';
+   const mine=matches.filter(g=>g.attend.includes(me.id)||g.goals[me.id]||g.assists[me.id]);
+   $('myGames').innerHTML=mine.length?mine.map(g=>{const att=g.attend.includes(me.id),win=winners(g).includes(me.id),gl=g.goals[me.id]||0,as=g.assists[me.id]||0;
+     return `<div class="mrow ${att?'':'no'}"><span class="d">${esc(fmtDate(g.date))}</span><span class="s">${win?`<span class="mvp">🏆 MVP</span>`:''}${gl?`<span class="chip">⚽ ${gl}골</span>`:''}${as?`<span class="chip">👟 ${as}어시</span>`:''}${!gl&&!as&&!win?`<span class="cnt">${att?'출석':'불참'}</span>`:''}</span>
+       ${g.my_vote?`<span class="v">내 MVP 투표: ${nmH(g.my_vote)}${g.closed?'':' (투표 중)'}</span>`:''}</div>`}).join(''):'<div class="empty">아직 출석한 경기가 없어요.</div>';}
   /* 회원 (총무) */
   if(owner){$('memCnt').textContent=members.length+'명';
-    $('memList').innerHTML=byName().map(m=>`<div class="mem" data-id="${esc(m.id)}"><input value="${esc(m.name)}" aria-label="이름"><button class="small" data-ren>이름 저장</button>
-      <div class="acts"><label class="adm"><input type="checkbox" data-adm ${m.is_admin?'checked':''} ${m.id===me.id?'disabled':''}>총무 권한</label><span style="flex:1"></span><button class="small" data-reset>비밀번호 재설정</button>${m.id===me.id?'':'<button class="small danger" data-rm>삭제</button>'}</div><div class="pwshow" hidden></div></div>`).join('');
+    $('memList').innerHTML=byName().map(m=>`<div class="mem" data-id="${esc(m.id)}"><div style="display:flex;align-items:center;gap:4px"><input value="${esc(m.name)}" aria-label="이름">${isPres(m.id)?CROWN:''}</div><button class="small" data-ren>이름 저장</button>
+      <div class="acts"><label class="adm"><input type="checkbox" data-adm ${m.is_admin?'checked':''} ${m.id===me.id?'disabled':''}>총무 권한</label><button class="small" data-pres>${isPres(m.id)?'회장 해제':'👑 회장 지정'}</button><span style="flex:1"></span><button class="small" data-reset>비밀번호 재설정</button>${m.id===me.id?'':'<button class="small danger" data-rm>삭제</button>'}</div><div class="pwshow" hidden></div></div>`).join('');
     if(document.activeElement!==$('clubIn')&&document.activeElement!==$('seasonIn')){$('clubIn').value=set.club||'';$('seasonIn').value=set.season||''}}
 }
 const setStatus=t=>{$('status').textContent=t||'';$('status').hidden=!t};
@@ -422,6 +486,11 @@ $('rList').addEventListener('click',e=>{const row=e.target.closest('.rrow');if(!
     act(async()=>{await rpc('rate_member',{p_token:token,p_target:id,p_shoot:d.shoot,p_passing:d.passing,p_touch:d.touch,p_defense:d.defense,p_sense:d.sense,p_activity:d.activity});
       const ids=byName().map(m=>m.id).filter(x=>x!==me.id),next=ids.find(x=>!rDone((S.my_ratings||{})[x])&&x!==id);openR=next||null;if(next&&!rDraft[next])rDraft[next]={}})}});
 
+$('rProg').addEventListener('click',e=>{if(e.target.id!=='pgCopy')return;const pr=S.rating_progress||{},tot=members.length-1;
+  const left=byName().filter(m=>(pr[m.id]||0)<tot).map(m=>`${m.name} (${pr[m.id]||0}/${tot})`);
+  copy(left.length?`[${S.settings.club||'논서울FC'} 축구력 평가 안내]\n아직 평가를 마치지 않은 분: ${left.length}명\n${left.join(', ')}\n${site()}#rating 에서 평가해 주세요!`:'모든 회원이 평가를 마쳤어요!',e.target)});
+$('rReset').addEventListener('click',()=>{const b=$('rReset');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='모든 평가가 지워져요. 확인';setTimeout(()=>{b.dataset.arm='';b.textContent='평가 초기화'},5000);return}
+  b.dataset.arm='';b.textContent='평가 초기화';rDraft={};openR=null;act(async()=>{await rpc('admin_reset_ratings',{p_token:token});setTimeout(()=>setStatus('축구력 평가를 모두 초기화했어요.'),0)})});
 $('rLock').addEventListener('click',()=>{const s=S.settings;act(()=>rpc('admin_set_settings',{p_token:token,p_club:s.club,p_season:s.season,p_rating_closed:!s.rating_closed}))});
 
 /* ---------- 경기 입력 (총무) ---------- */
@@ -470,6 +539,7 @@ $('bulkAdd').addEventListener('click',()=>{const names=[...new Set($('bulk').val
     $('bulk').value=fails.join('\n');drawMade();if(fails.length)setTimeout(()=>setStatus('이미 있거나 만들지 못한 이름: '+fails.join(', ')),0)})});
 $('memList').addEventListener('click',e=>{const row=e.target.closest('.mem');if(!row)return;const id=row.dataset.id,m=members.find(x=>x.id===id);if(!m)return;
   if(e.target.matches('[data-ren]')){const v=row.querySelector('input:not([type])').value.trim();if(v&&v!==m.name)act(()=>rpc('admin_update_member',{p_token:token,p_id:id,p_name:v,p_is_admin:m.is_admin}))}
+  if(e.target.matches('[data-pres]'))act(()=>rpc('admin_set_president',{p_token:token,p_id:isPres(id)?null:id}));
   if(e.target.matches('[data-adm]'))act(()=>rpc('admin_update_member',{p_token:token,p_id:id,p_name:m.name,p_is_admin:e.target.checked}));
   if(e.target.matches('[data-reset]')){const b=e.target;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='새 비밀번호 만들기?';return}
     const p=genPw();rpc('admin_reset_password',{p_token:token,p_id:id,p_pw:p}).then(()=>{made.push({n:m.name,p});drawMade();b.dataset.arm='';b.textContent='비밀번호 재설정';$('made').scrollIntoView({behavior:'smooth'})}).catch(err=>setStatus(msg(err)))}
@@ -477,7 +547,9 @@ $('memList').addEventListener('click',e=>{const row=e.target.closest('.mem');if(
 $('saveMeta').addEventListener('click',()=>act(()=>rpc('admin_set_settings',{p_token:token,p_club:$('clubIn').value,p_season:$('seasonIn').value,p_rating_closed:!!S.settings.rating_closed})));
 
 /* ---------- 내 계정 ---------- */
-$('acctBtn').addEventListener('click',()=>{$('acctName').textContent=me.name+(owner?' · 총무':'');$('pErr').textContent='';$('pwForm').reset();$('acctOv').hidden=false});
+$('acctBtn').addEventListener('click',()=>{location.hash='#my'});
+const openAcct=()=>{$('acctName').textContent=me.name+(owner?' · 총무':'');$('pErr').textContent='';$('pwForm').reset();$('acctOv').hidden=false};
+$('v-my').addEventListener('click',async e=>{if(e.target.id==='myPw')openAcct();if(e.target.id==='myOut'){try{await rpc('logout',{p_token:token})}catch{}setToken(null);showGate()}});
 $('acctClose').addEventListener('click',()=>$('acctOv').hidden=true);
 $('acctOv').addEventListener('click',e=>{if(e.target===$('acctOv'))$('acctOv').hidden=true});
 $('pwForm').addEventListener('submit',async e=>{e.preventDefault();if($('pNew').value!==$('pNew2').value){$('pErr').textContent='새 비밀번호가 서로 달라요.';return}
