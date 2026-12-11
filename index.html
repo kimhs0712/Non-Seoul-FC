@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>논서울FC 기록</title>
+<title>논서울FC</title>
+<meta name="description" content="논서울FC 회원 전용 기록 사이트">
+<meta property="og:type" content="website">
+<meta property="og:title" content="논서울FC">
+<meta property="og:description" content="회원 전용 기록 사이트">
 <script>
 /* ▼▼▼ Supabase 설정: 따옴표 안에 두 값만 붙여넣으세요 ▼▼▼ */
 const SUPABASE_URL = "https://chldkhaoxvcjliamctmi.supabase.co";   // 예: https://abcdefgh.supabase.co
@@ -399,7 +403,7 @@ function card(g){
 function render(){
   if(!S)return;
   const set=S.settings||{},n=matches.length,list=stats();
-  $('clubName').textContent=set.club||'논서울FC';document.title=(set.club||'논서울FC')+' 기록';
+  $('clubName').textContent=set.club||'논서울FC';document.title=set.club||'논서울FC';
   const att=n?(matches.reduce((t,g)=>t+g.attend.length,0)/n).toFixed(1):null;
   $('season').textContent=(set.season||'2027 시즌 기록')+` · ${n}경기`+(att?` · 평균 출석 ${att}명`:'');
   $('acctBtn').textContent=(isPres(me.id)?'👑 ':'')+me.name+' 님'+(owner?' · 총무':'');
