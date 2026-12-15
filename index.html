@@ -304,6 +304,16 @@ td.nm{white-space:nowrap;min-width:4.2em}
 .asg .pn{font-weight:600}.asg .bt{display:flex;gap:6px}
 .asg .bt button{width:42px;height:38px;border-radius:9px;border:1.5px solid var(--line);background:transparent;color:var(--mut);font-weight:800;cursor:pointer}
 .asg .bt button.on.A{background:#c6f432;border-color:#9fca10;color:#1d2600}.asg .bt button.on.B{background:#2f6bff;border-color:#2f6bff;color:#fff}.asg .bt button.on.C{background:#ff8a1f;border-color:#ff8a1f;color:#2a1300}
+.achips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ach{min-height:38px;padding:0 12px;border-radius:19px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.ach small{color:var(--mut);font-weight:700}.ach.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ach.on small{color:inherit;opacity:.75}
+.agl{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.agh{display:block;margin-top:4px;max-width:100%;min-height:34px;border:1.5px solid var(--line);border-radius:8px;background:var(--card,transparent);color:var(--ink);font-size:14px;padding:0 6px}
+.ares li.gw>span:first-child{padding-left:14px;position:relative}.ares li.gw>span:first-child::before{content:'└';position:absolute;left:0;color:var(--mut)}
+.agr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}.agr .pn{font-weight:600}
+.ares{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.ares>div{border:1px solid var(--line);border-radius:10px;padding:10px}
+.ares ol{margin:6px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.75}.ares li{display:flex;justify-content:space-between;gap:6px}
 .gsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
 .gsum>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
 .gchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.gchip{display:inline-flex;align-items:center;gap:2px;font-size:13px;background:var(--chip);border-radius:14px;padding:2px 4px 2px 10px}
@@ -689,6 +699,52 @@ $('rLock').addEventListener('click',()=>{const s=S.settings;act(()=>rpc('admin_s
 /* ---------- 실시간 기록 (회원 누구나) ---------- */
 let liveId=null;try{liveId=sessionStorage.getItem('nsfc_live')}catch{}
 let tDraft=null,tDirty=false,curGame=null,pick=null,teamsOpen=null;
+/* ⚖️ 공평하게 팀 짜기 (총무 전용): 축구력 평균이 비슷하도록 나눔 */
+let tMode='manual',aSel=null,aGs=[],aRes=null;const aGR={};
+function balanceTeams(ps,k){
+  /* 용병은 지인(데려온 회원)과 한 덩어리로 움직여요 */
+  const byKey=Object.fromEntries(ps.map(p=>[p.key,p])),units=[];
+  for(const p of ps)if(!p.guest||!p.host||!byKey['m'+p.host])units.push([p]);
+  for(const p of ps)if(p.guest&&p.host&&byKey['m'+p.host])units.find(u=>u[0].key==='m'+p.host).push(p);
+  const U=units.map(u=>({ps:u,n:u.length,s:u.reduce((a,p)=>a+p.r,0)}));
+  const score=ts=>{const n=ts.map(t=>t.reduce((a,u)=>a+u.n,0)),s=ts.map(t=>t.reduce((a,u)=>a+u.s,0)),av=s.map((x,i)=>x/Math.max(1,n[i]));
+    return Math.max(...av)-Math.min(...av)+Math.max(0,Math.max(...n)-Math.min(...n)-1)*2};
+  const sols=new Map();
+  for(let it=0;it<300;it++){
+    const order=U.map(u=>({u,k:u.n*10+u.s/u.n+(Math.random()-.5)*0.8})).sort((a,b)=>b.k-a.k).map(x=>x.u);
+    const ts=Array.from({length:k},()=>[]),cnt=t=>t.reduce((a,u)=>a+u.n,0),sum=t=>t.reduce((a,u)=>a+u.s,0);
+    for(const u of order){let bi=0;for(let i=1;i<k;i++){const d=cnt(ts[i])-cnt(ts[bi]);if(d<0||(d===0&&sum(ts[i])<sum(ts[bi])))bi=i}ts[bi].push(u)}
+    let best=score(ts),imp=true;
+    while(imp){imp=false;
+      for(let a=0;a<k;a++)for(let b=0;b<k;b++){if(a===b)continue;
+        for(let i=0;i<ts[a].length;i++){
+          for(let j=0;j<ts[b].length;j++){const x=ts[a][i];ts[a][i]=ts[b][j];ts[b][j]=x;const s=score(ts);
+            if(s<best-1e-9){best=s;imp=true}else{ts[b][j]=ts[a][i];ts[a][i]=x}}
+          const x=ts[a].splice(i,1)[0];ts[b].push(x);const s=score(ts);
+          if(s<best-1e-9&&ts[a].length){best=s;imp=true;i--}else{ts[b].pop();ts[a].splice(i,0,x)}}}}
+    const flat=ts.map(t=>t.flatMap(u=>u.ps));
+    const key=flat.map(t=>t.map(p=>p.key).sort().join(',')).sort().join('|');if(!sols.has(key))sols.set(key,{ts:flat,s:best})}
+  const all=[...sols.values()],min=Math.min(...all.map(x=>x.s)),good=all.filter(x=>x.s<=min+0.05);
+  const ts=good[Math.floor(Math.random()*good.length)].ts.sort(()=>Math.random()-.5);
+  const avg=ts.map(t=>t.reduce((s,p)=>s+p.r,0)/Math.max(1,t.length));
+  return{ts,avg,diff:Math.max(...avg)-Math.min(...avg)}}
+function tAvg(l){const v=Object.keys(tDraft.asg).filter(id=>tDraft.asg[id]===l).map(rAvg).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function autoPanel(labels){
+  if(!aSel){aSel=new Set(Object.keys(tDraft.asg).filter(nm));aGs=LBL.flatMap(l=>tDraft.gn[l]).map(n=>({name:n,r:aGR[n]?.r||3,h:aGR[n]?.h||''}))}
+  const rs=byName().map(m=>rAvg(m.id)).filter(x=>x!=null),noR=!rs.length;
+  const chips=byName().map(m=>{const r=rAvg(m.id);return`<button class="ach ${aSel.has(m.id)?'on':''}" data-ap="${esc(m.id)}" aria-pressed="${aSel.has(m.id)}">${nmH(m.id)}<small>${r!=null?r.toFixed(1):'–'}</small></button>`}).join('');
+  const res=aRes&&aRes.k===labels.length?`<div class="ares">${aRes.ts.map((t,i)=>`<div>${tmTag(labels[i])} <b>${t.length}명</b> <span class="cnt">평균 ${aRes.avg[i].toFixed(2)}</span>
+      <ol>${(()=>{const ms=t.filter(p=>!p.guest).sort((a,b)=>b.r-a.r),out=[];for(const m of ms){out.push(m);t.filter(p=>p.guest&&p.host===m.id).forEach(x=>out.push(x))}t.filter(p=>p.guest&&!out.includes(p)).forEach(x=>out.push(x));return out})().map(p=>`<li${p.guest&&p.host&&t.some(q=>q.id===p.host)?' class="gw"':''}><span>${p.guest?(p.name?esc(p.name)+' <span class="gtag">용병</span>':'용병'+(Number(p.key.slice(1))+1)):nmH(p.id)}</span><span class="cnt">${p.est?'≈':''}${p.r.toFixed(1)}</span></li>`).join('')}</ol></div>`).join('')}</div>
+    <p class="cnt" style="margin:0 0 8px">팀 평균 차이 <b>${aRes.diff.toFixed(2)}</b>점. 마음에 안 들면 ‘다른 조합’을, 손볼 게 있으면 ‘직접 배정’에서 고친 뒤 저장하세요.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button class="btn ghost" data-arun>🔀 다른 조합</button><button class="btn ghost" data-tmode="manual">✋ 직접 고치기</button></div>`:'';
+  return`<div class="achips">${chips}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 10px"><span class="cnt">선택 <b>${aSel.size}</b>명</span><button class="small" data-aall>전체</button><button class="small" data-anone>비우기</button>
+</div>
+    <div class="agl"><b style="font-size:14px">용병 ${aGs.length}명</b> <span class="cnt">누구 지인인지 고르면 그 회원과 같은 팀이 돼요. 실력은 대충 1~5</span>
+      ${aGs.map((g,i)=>`<div class="agr"><span class="pn">${esc(g.name||'용병'+(i+1))}<select class="agh" data-agh="${i}" aria-label="${esc(g.name||'용병'+(i+1))}을 데려온 회원"><option value="">지인 없음</option>${byName().filter(m=>aSel.has(m.id)||m.id===g.h).map(m=>`<option value="${esc(m.id)}" ${g.h===m.id?'selected':''}>${esc(m.name)} 지인</option>`).join('')}</select>${g.h&&!aSel.has(g.h)?'<span class="cnt" style="color:var(--coral);display:block">지인이 참석자로 선택 안 됨</span>':''}</span><span class="step"><button data-agr="${i}|-0.5" aria-label="${esc(g.name||'용병'+(i+1))} 실력 내리기">−</button><b style="width:34px">${g.r.toFixed(1)}</b><button data-agr="${i}|0.5" aria-label="${esc(g.name||'용병'+(i+1))} 실력 올리기">+</button></span><button class="small" data-agdel="${i}" aria-label="${esc(g.name||'용병'+(i+1))} 빼기">✕</button></div>`).join('')}
+      <div class="gadd"><input id="agIn" maxlength="20" placeholder="용병 이름" aria-label="용병 이름"><button data-agadd>+ 용병</button></div></div>
+    <p class="cnt" style="margin:0 0 10px">숫자는 축구력 평균(총무만 보여요). ${noR?'아직 평가가 없어서 모두 같은 실력으로 나눠요. ':''}평가가 없는 회원은 오늘 온 회원 평균으로 계산해요(≈).</p>
+    ${aRes?'':`<button class="btn" data-arun ${aSel.size+aGs.length<labels.length*2?'disabled':''}>⚖️ 팀 짜기</button>`}${res}`}
 const LBL=['A','B','C'];
 const tmTag=l=>`<span class="tm ${l}">${l}</span>`;
 /* 골 순서대로: 그때 스코어와 결승골 표시 */
@@ -700,7 +756,7 @@ const gstName=(x,side,i)=>((side==='a'?x?.a_guest_names:x?.b_guest_names)||[])[i
 const gLabel=(x,side,i)=>{const n=gstName(x,side,i);return n?`${esc(n)}<span class="gtag">용병</span>`:'용병'+i};
 const gName=(sm,sg,x,side)=>sm?(nm(sm)?nmH(sm):'(삭제된 회원)'):sg?gLabel(x,side,sg):'모름';
 const canRecG=g=>owner||!!g&&(g.recorders||[]).includes(me?.id);
-function openLive(id){liveId=id;try{sessionStorage.setItem('nsfc_live',id)}catch{}tDraft=null;tDirty=false;curGame=null;teamsOpen=null;
+function openLive(id){liveId=id;try{sessionStorage.setItem('nsfc_live',id)}catch{}tDraft=null;tDirty=false;curGame=null;teamsOpen=null;tMode='manual';aSel=null;aRes=null;
   if(location.hash==='#live')renderLive();else location.hash='#live'}
 async function openToday(){try{const id=await rpc('live_open_day',{p_token:token,p_date:today()});await load();openLive(id)}catch(e){setStatus(msg(e))}}
 function renderLive(){
@@ -712,18 +768,20 @@ function renderLive(){
   if(!tDirty||!tDraft){const asg={},gn={A:[],B:[],C:[]};for(const t of g.teams){gn[t.label]=(t.guest_names&&t.guest_names.length===t.guests)?[...t.guest_names]:Array(t.guests).fill('');for(const id of t.members)asg[id]=t.label}
     tDraft={count:Math.max(2,g.teams.length||2),asg,gn}}
   const labels=LBL.slice(0,tDraft.count),cnt=l=>Object.values(tDraft.asg).filter(x=>x===l).length;
+  const AUTO=owner&&tMode==='auto'&&!RO;
   if(teamsOpen===null)teamsOpen=!g.games.length&&!RO;
   const sumTxt=labels.map(l=>`${l} ${cnt(l)}명${tDraft.gn[l].length?'+용병'+tDraft.gn[l].length:''}`).join(' · ')+(recNames.length?` · ✏️ ${recNames.join(', ')}`:'');
   if(RO){$('lvTeams').open=false;$('lvTeams').innerHTML=`<summary>팀 구성 <span class="cnt">${esc(sumTxt)}</span><span class="tw">${L?'🔒':'👀'}</span></summary>`}
   else{
   $('lvTeams').open=teamsOpen||tDirty;
   $('lvTeams').innerHTML=`<summary>팀 구성 <span class="cnt">${esc(sumTxt)}${tDirty?' · <b style="color:var(--coral)">저장 안 됨</b>':''}</span><span class="tw">${$('lvTeams').open?'−':'＋'}</span></summary>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 10px"><div class="seg"><button data-cnt="2" class="${tDraft.count===2?'on':''}">2팀</button><button data-cnt="3" class="${tDraft.count===3?'on':''}">3팀</button></div><span class="cnt">이름 옆 팀 버튼을 눌러 배정해요. 다시 누르면 빠져요.</span></div>
-    <div class="gsum">${labels.map(l=>`<div>${tmTag(l)} <b>${cnt(l)}명</b>${tDraft.gn[l].length?` <span class="cnt">+ 용병 ${tDraft.gn[l].length}</span>`:''}
+    ${owner?`<div class="seg" style="margin:8px 0 2px"><button data-tmode="manual" class="${tMode==='manual'?'on':''}">직접 배정</button><button data-tmode="auto" class="${tMode==='auto'?'on':''}">⚖️ 공평하게 짜기</button></div>`:''}
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 10px"><div class="seg"><button data-cnt="2" class="${tDraft.count===2?'on':''}">2팀</button><button data-cnt="3" class="${tDraft.count===3?'on':''}">3팀</button></div><span class="cnt">${AUTO?'오늘 온 회원을 누르고 ‘팀 짜기’를 누르세요.':'이름 옆 팀 버튼을 눌러 배정해요. 다시 누르면 빠져요.'}</span></div>
+    ${AUTO?autoPanel(labels):`<div class="gsum">${labels.map(l=>`<div>${tmTag(l)} <b>${cnt(l)}명</b>${tDraft.gn[l].length?` <span class="cnt">+ 용병 ${tDraft.gn[l].length}</span>`:''}${owner&&tAvg(l)!=null?` <span class="cnt" title="회원 축구력 평균(총무만 보여요)">⚖️ ${tAvg(l).toFixed(2)}</span>`:''}
       <div class="gchips">${tDraft.gn[l].map((n,i)=>`<span class="gchip">${esc(n||'용병'+(i+1))}<button data-delguest="${l}|${i}" aria-label="${esc(n||'용병'+(i+1))} 빼기">✕</button></span>`).join('')}</div>
       <div class="gadd"><input data-gin="${l}" maxlength="20" placeholder="이름" aria-label="${l}팀 용병 이름"><button data-addguest="${l}">+ 용병</button></div></div>`).join('')}</div>
     ${owner?'<p class="cnt" style="margin:0 0 6px">✏️ 버튼: 오늘 실시간 기록을 할 수 있는 사람(기록원)을 지정해요. 총무는 항상 기록할 수 있어요. 용병 이름은 비워 두면 ‘용병1’로 나와요.</p>':''}
-    ${byName().map(m=>`<div class="asg" data-id="${esc(m.id)}"><span class="pn">${nmH(m.id)}</span><span class="bt">${labels.map(l=>`<button class="${tDraft.asg[m.id]===l?'on '+l:''}" data-t="${l}" aria-label="${esc(m.name)} ${l}팀">${l}</button>`).join('')}${owner?`<button class="recb ${(g.recorders||[]).includes(m.id)?'on':''}" data-rec aria-label="${esc(m.name)} 기록원 지정" title="기록원">✏️</button>`:''}</span></div>`).join('')}
+    ${byName().map(m=>`<div class="asg" data-id="${esc(m.id)}"><span class="pn">${nmH(m.id)}</span><span class="bt">${labels.map(l=>`<button class="${tDraft.asg[m.id]===l?'on '+l:''}" data-t="${l}" aria-label="${esc(m.name)} ${l}팀">${l}</button>`).join('')}${owner?`<button class="recb ${(g.recorders||[]).includes(m.id)?'on':''}" data-rec aria-label="${esc(m.name)} 기록원 지정" title="기록원">✏️</button>`:''}</span></div>`).join('')}`}
     <div class="acts2"><span class="cnt" style="align-self:center">새 경기를 시작할 때 이 구성이 그대로 들어가요.</span><span class="sp"></span><button class="btn" id="tSave" ${tDirty?'':'disabled'}>팀 저장</button></div>`;}
   /* 판 */
   const saved=g.teams.map(t=>t.label).sort();
@@ -748,10 +806,26 @@ $('lvBack').addEventListener('click',()=>{location.hash='#matches'});
 $('lvLock').addEventListener('click',()=>{const b=$('lvLock'),g=matches.find(m=>m.id===liveId);if(!g)return;
   if(!g.locked&&!b.dataset.arm){b.dataset.arm='1';b.textContent='진행 중 경기까지 모두 종료할까요? 확인';setTimeout(()=>{if(b.dataset.arm){b.dataset.arm='';b.textContent='기록 종료'}},5000);return}
   act(()=>rpc('admin_lock_day',{p_token:token,p_match:liveId,p_lock:!g.locked}))});
-$('lvTeams').addEventListener('keydown',e=>{const i=e.target.closest('[data-gin]');if(i&&e.key==='Enter'){e.preventDefault();$('lvTeams').querySelector(`[data-addguest="${i.dataset.gin}"]`)?.click()}});
+$('lvTeams').addEventListener('change',e=>{const s=e.target.closest('[data-agh]');if(s){const g=aGs[Number(s.dataset.agh)];if(g){g.h=s.value;if(g.name)aGR[g.name]={r:g.r,h:g.h}}aRes=null;renderLive()}});
+$('lvTeams').addEventListener('keydown',e=>{if(e.target.id==='agIn'&&e.key==='Enter'){e.preventDefault();$('lvTeams').querySelector('[data-agadd]')?.click();return}const i=e.target.closest('[data-gin]');if(i&&e.key==='Enter'){e.preventDefault();$('lvTeams').querySelector(`[data-addguest="${i.dataset.gin}"]`)?.click()}});
 $('lvTeams').addEventListener('toggle',()=>{teamsOpen=$('lvTeams').open;const tw=$('lvTeams').querySelector('.tw');if(tw)tw.textContent=teamsOpen?'−':'＋'});
 $('lvTeams').addEventListener('click',e=>{
-  const c=e.target.closest('[data-cnt]');if(c){tDraft.count=Number(c.dataset.cnt);if(tDraft.count===2){for(const k in tDraft.asg)if(tDraft.asg[k]==='C')delete tDraft.asg[k];tDraft.gn.C=[]}tDirty=true;renderLive();return}
+  const tm=e.target.closest('[data-tmode]');if(tm){tMode=tm.dataset.tmode;if(tMode==='auto'){aSel=null;aRes=null}renderLive();return}
+  const ap=e.target.closest('[data-ap]');if(ap){const id=ap.dataset.ap;aSel.has(id)?aSel.delete(id):aSel.add(id);aRes=null;renderLive();return}
+  if(e.target.closest('[data-aall]')){byName().forEach(m=>aSel.add(m.id));aRes=null;renderLive();return}
+  if(e.target.closest('[data-anone]')){aSel.clear();aRes=null;renderLive();return}
+  const agr=e.target.closest('[data-agr]');if(agr){const [i,d]=agr.dataset.agr.split('|');const g=aGs[Number(i)];if(g){g.r=Math.max(1,Math.min(5,g.r+Number(d)));if(g.name)aGR[g.name]={r:g.r,h:g.h}}aRes=null;renderLive();return}
+  const agd=e.target.closest('[data-agdel]');if(agd){aGs.splice(Number(agd.dataset.agdel),1);aRes=null;renderLive();return}
+  if(e.target.closest('[data-agadd]')){if(aGs.length>=20)return;aGs.push({name:($('agIn')?.value||'').trim().slice(0,20),r:3,h:''});aRes=null;renderLive();setTimeout(()=>$('agIn')?.focus(),0);return}
+  if(e.target.closest('[data-arun]')){const k=tDraft.count,ids=[...aSel].filter(nm);
+    const rs=ids.map(rAvg).filter(x=>x!=null),mean=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:3;
+    const ps=[...ids.map(id=>{const r=rAvg(id);return{key:'m'+id,id,r:r??mean,est:r==null}}),...aGs.map((g,i)=>({key:'g'+i,guest:true,name:g.name,r:g.r,host:aSel.has(g.h)?g.h:''}))];
+    if(ps.length<k*2){setStatus('사람이 너무 적어요. 팀마다 2명 이상 필요해요.');return}
+    aRes={...balanceTeams(ps,k),k};
+    const labels=LBL.slice(0,k),asg={},gn={A:[],B:[],C:[]};
+    aRes.ts.forEach((t,i)=>t.forEach(p=>{if(p.guest)gn[labels[i]].push(p.name);else asg[p.id]=labels[i]}));
+    tDraft.asg=asg;tDraft.gn=gn;tDirty=true;renderLive();return}
+  const c=e.target.closest('[data-cnt]');if(c){tDraft.count=Number(c.dataset.cnt);aRes=null;if(tDraft.count===2){for(const k in tDraft.asg)if(tDraft.asg[k]==='C')delete tDraft.asg[k];tDraft.gn.C=[]}tDirty=true;renderLive();return}
   const t=e.target.closest('[data-t]');if(t){const id=t.closest('.asg').dataset.id;if(tDraft.asg[id]===t.dataset.t)delete tDraft.asg[id];else tDraft.asg[id]=t.dataset.t;tDirty=true;renderLive();return}
   const ag=e.target.closest('[data-addguest]');if(ag){const l=ag.dataset.addguest,inp=$('lvTeams').querySelector(`[data-gin="${l}"]`);if(tDraft.gn[l].length>=20)return;tDraft.gn[l].push((inp?.value||'').trim().slice(0,20));tDirty=true;renderLive();setTimeout(()=>$('lvTeams').querySelector(`[data-gin="${l}"]`)?.focus(),0);return}
   const dg=e.target.closest('[data-delguest]');if(dg){const [l,i]=dg.dataset.delguest.split('|');tDraft.gn[l].splice(Number(i),1);tDirty=true;renderLive();return}
